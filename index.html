@@ -409,6 +409,22 @@ body.nav-scrl .etag{display:none!important}
 .blk.pblk.scrl .ptabs .ib.sm{padding:3px 7px;font-size:10.5px;gap:3px}
 .blk.pblk.scrl .ptabs .i{width:12px;height:12px}
 .blk.pblk.scrl .day-wrap .dbar,.blk.pblk.scrl .day-wrap .hint.top-h{display:none!important}
+.ptabs #bT{width:28px;height:28px;flex-shrink:0}
+.cell-pick{width:100%;border:0;background:transparent;font:inherit;font-size:13px;padding:8px 4px;text-align:center;color:var(--tx);cursor:pointer;display:block;min-height:34px}
+.cell-pick:hover{background:var(--pl)}
+td.x .cell-pick{color:var(--rd);font-weight:700}
+td.lv .cell-pick{color:#92400e;font-weight:700}
+td.ab .cell-pick{color:#b91c1c;font-weight:700}
+td.dl .cell-pick{color:#0369a1;font-weight:700}
+.cp-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.cp-bar input{flex:1;min-width:0}
+.cp-list{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.cp-sec{font-size:11.5px;font-weight:700;color:var(--pd);background:var(--pl);padding:4px 10px;border-radius:8px;margin-top:4px}
+.cp-it{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:right;border:1px solid #e2e8f0;background:#fff;padding:8px 10px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer}
+.cp-it:hover{border-color:var(--p);background:var(--pl)}
+.cp-it.on{background:var(--p);color:#fff;border-color:var(--p)}
+.cp-it.on small{color:rgba(255,255,255,.85)}
+.cp-it small{font-size:11px;font-weight:500;color:var(--mu)}
 .u-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.8);border:1px solid rgba(7,144,172,.15);border-radius:12px;padding:10px 14px}
 .u-card .u-in{flex:1;min-width:180px}
 .u-perms{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -506,7 +522,7 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
   <!-- 2) لوحة العرض الرئيسية -->
   <main class="glass">
     <div class="mh" id="mh"><div class="tabs" id="tabs"></div></div>
-    <div id="body" onscroll="onAppScroll(this)"></div>
+    <div id="body"></div>
   </main>
 </div>
 
@@ -549,7 +565,7 @@ function wkNo(d){const sat=x=>{const w=new Date(x);w.setDate(w.getDate()-((w.get
   return Math.round((ws-w1)/604800000)+1}
 const cl=o=>JSON.parse(JSON.stringify(o));
 const genWd=cat=>{const o={};DAYS.forEach(d=>o[d[0]]=staffOf(cat,d[0]).map(p=>p.id));return o};
-const DEF_SHIFTS=['مناوبات','إداري','نظام 30 ساعة (مناوبة + يوم إداري)'];
+const DEF_SHIFTS=['مناوبات','إداري','نظام 30 ساعة (مناوبة + يوم إداري)','تجميعي (مناوبة 24 ساعة لأكثر من يوم)'];
 const PMODS=[
   ['prog','البرامج الشهرية'],
   ['emp','نظام الموظفين'],
@@ -577,7 +593,7 @@ const REQ_TYPES=[
 ];
 const reqTypeName=t=>(REQ_TYPES.find(x=>x[0]===t)||[0,t])[1];
 const roleName=k=>(ROLES.find(r=>r[0]===k)||[0,k])[1];
-const isMultiShift=t=>t==='إداري'||/نظام (?:30|٣٠) ساعة|مناوبة \+ يوم إداري/.test(String(t||''));
+const isMultiShift=t=>t==='إداري'||/نظام (?:30|٣٠) ساعة|مناوبة \+ يوم إداري|تجميعي/.test(String(t||''));
 const workDaysOf=p=>String(p&&p.workDay||'').split(/[،,]+/).map(x=>x.trim()).filter(Boolean);
 const staffOf=(cat,wd)=>S.nurses.filter(p=>p.cat===PROGS.find(c=>c[0]===cat)[2]&&workDaysOf(p).includes(wd)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const noteOf=p=>p.status==='approved'?'معتمد':p.status==='modified'?'معدل عن برنامج رقم '+ar(p.baseNo||'؟'):'مقترح';
@@ -612,7 +628,7 @@ const fmt=k=>{const[y,m,d]=k.split('-');return ar(`${+d}-${+m}-${y}`)};
 
 const CATS=[['doctors','الأطباء','doc'],['nursing','التمريض','heart'],['techs','الفنيين','gear'],['admins','الإداريين','brief'],['service','الخدميين','user'],['users','المستخدمين','user']];
 const catName=k=>(CATS.find(c=>c[0]===k)||[0,'—'])[1];
-const SORTS=[['new','من الأحدث إلى الأقدم'],['old','من الأقدم إلى الأحدث'],['az','أ ← ي'],['za','ي ← أ'],['day','حسب يوم المناوبة']];
+const SORTS=[['new','من الأحدث إلى الأقدم'],['old','من الأقدم إلى الأحدث'],['az','أ ← ي'],['za','ي ← أ'],['day','حسب يوم المناوبة'],['role','حسب الصفة الوظيفية'],['shift','حسب نظام الدوام']];
 const norm=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
 const dg=s=>norm(s).replace(/[\s\-+]/g,'');
 function mig(){S.shiftTypes=(S.shiftTypes||[...DEF_SHIFTS]).map(t=>t==='نظام ٣٠ ساعة (مناوبة + يوم إداري)'?'نظام 30 ساعة (مناوبة + يوم إداري)':t);S.shiftTypes=[...new Set(S.shiftTypes)];DEF_SHIFTS.forEach(t=>{if(!S.shiftTypes.includes(t))S.shiftTypes.push(t)});S.programs=S.programs||[];S.progSeq=S.progSeq||{};
@@ -1524,7 +1540,15 @@ function togSide(){const b=document.getElementById('bT'),r1=b.getBoundingClientR
 function placeT(){
   const t=document.getElementById('bT');if(!t)return;
   const inPv=U.view==='programs'&&!!U.pv;
-  const h=(U.hide&&inPv&&document.querySelector('#pbh .pbh-top'))||document.getElementById(U.hide?(inPv?'pbh':'mh'):'sh')||document.getElementById(U.hide?'mh':'sh');
+  let h=null;
+  if(!U.hide){
+    h=document.getElementById('sh');
+  }else if(inPv){
+    h=_scrlOn?document.querySelector('.blk.pblk .ptabs'):(document.querySelector('#pbh .pbh-top')||document.querySelector('.blk.pblk .ptabs'));
+  }else{
+    h=document.getElementById('mh');
+  }
+  if(!h)h=document.getElementById('mh')||document.getElementById('sh');
   if(h&&t.parentNode!==h)h.prepend(t);
 }
 function togSearch(){const sx=document.getElementById('sx'),i=document.getElementById('q'),o=sx.classList.toggle('open');if(o)setTimeout(()=>i.focus(),50);else{i.value='';U.q='';renderSide()}}
@@ -1532,7 +1556,7 @@ function togSort(e){e.stopPropagation();document.getElementById('scnm').classLis
 function togScan(e){e.stopPropagation();document.getElementById('sm').classList.remove('on');document.getElementById('scnm').classList.toggle('on')}
 document.addEventListener('click',()=>{document.getElementById('sm').classList.remove('on');document.getElementById('scnm').classList.remove('on')});
 const dayIdx=p=>{const ds=workDaysOf(p);if(!ds.length)return 99;const idxs=ds.map(d=>DAYS.findIndex(x=>x[0]===d)).filter(i=>i>=0);return idxs.length?Math.min(...idxs):99};
-function sorted(a){const r=[...a];if(U.sort==='az')r.sort((x,y)=>x.name.localeCompare(y.name,'ar'));else if(U.sort==='za')r.sort((x,y)=>y.name.localeCompare(x.name,'ar'));else if(U.sort==='day')r.sort((x,y)=>dayIdx(x)-dayIdx(y)||x.name.localeCompare(y.name,'ar'));else r.sort((x,y)=>U.sort==='old'?x.ts-y.ts:y.ts-x.ts);return r}
+function sorted(a){const r=[...a];if(U.sort==='az')r.sort((x,y)=>x.name.localeCompare(y.name,'ar'));else if(U.sort==='za')r.sort((x,y)=>y.name.localeCompare(x.name,'ar'));else if(U.sort==='day')r.sort((x,y)=>dayIdx(x)-dayIdx(y)||x.name.localeCompare(y.name,'ar'));else if(U.sort==='role')r.sort((x,y)=>(x.role||'ي').localeCompare(y.role||'ي','ar')||x.name.localeCompare(y.name,'ar'));else if(U.sort==='shift')r.sort((x,y)=>(x.shiftType||'ي').localeCompare(y.shiftType||'ي','ar')||x.name.localeCompare(y.name,'ar'));else r.sort((x,y)=>U.sort==='old'?x.ts-y.ts:y.ts-x.ts);return r}
 function match(p,q){const d=dg(q);return [p.name,p.no,p.nid,p.mobile,p.whatsapp,p.workDay].some(v=>norm(v).includes(q)||(d&&dg(v).includes(d)))}
 
 function renderSide(){
@@ -1586,8 +1610,8 @@ function renderSide(){
       cr.innerHTML=`<button class="ib dayb" title="اليوم المختار من لوحة العرض الرئيسية" onclick="U.hide=false;render()">${wd}</button><div class="dsel w" title="اختيار يوم آخر"><span>${ow||'يوم آخر'}</span>${ic('chd')}<select onchange="U.owd=this.value||null;renderSide()"><option value="">— يوم آخر —</option>${DAYS.filter(x=>x[0]!==wd).map(x=>`<option ${x[0]===ow?'selected':''}>${x[0]}</option>`).join('')}</select></div>`;
       const row=(x,btn)=>`<div class="d" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span><small>${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}</small>${btn}</div>`,
         by=id=>S.nurses.find(y=>y.id===id);
-      const R=stats(P),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday);
-        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?'<em class="bdg">إجازة</em>':''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt" title="حذف من يوم ${wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
+      const R=stats(P),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday),inTbl=isAssignedInDayTable(P,id,U.pday);
+        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?'<em class="bdg">إجازة</em>':''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt dng" style="${inTbl?'opacity:.35':''}" title="${inTbl?'موجود في جدول التقسيمات اليومي (لا يمكن إزالته)':'إزالة من قائمة يوم '+wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
       el.innerHTML=`<div class="cnt"><span>المداومون يوم ${wd}: ${ar(ids.length)}</span></div>`+
         (ids.map(rowM).join('')||'<div class="emp" style="padding:14px 10px;font-size:13px">لا يوجد كادر في هذا اليوم.</div>')+
         `<div class="cnt" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.7)"><span>${ow?`المداومون يوم ${ow}: ${ar(ex(P.wd[ow]).length)}`:'يوم آخر'}</span></div>`+
@@ -1620,15 +1644,24 @@ function renderSide(){
   let curList=[];
   const renderList=(list,emptyMsg)=>{
     if(!list.length)return none(emptyMsg);
-    if(U.sort!=='day')return list.map(item).join('');
-    const groups=[];
-    DAYS.forEach(d=>{
-      const arr=list.filter(p=>workDaysOf(p).includes(d[0])).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-      if(arr.length)groups.push([d[0],arr]);
-    });
-    const unset=list.filter(p=>!workDaysOf(p).some(w=>DAYS.some(d=>d[0]===w))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    if(unset.length)groups.push(['غير محدد',unset]);
-    return groups.map(([lbl,arr])=>`<div class="cnt" style="margin-top:4px;font-weight:700;color:var(--pd)"><span>${lbl}</span><span>${ar(arr.length)}</span></div>`+arr.map(item).join('')).join('');
+    if(U.sort==='day'){
+      const groups=[];
+      DAYS.forEach(d=>{
+        const arr=list.filter(p=>workDaysOf(p).includes(d[0])).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+        if(arr.length)groups.push([d[0],arr]);
+      });
+      const unset=list.filter(p=>!workDaysOf(p).some(w=>DAYS.some(d=>d[0]===w))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      if(unset.length)groups.push(['غير محدد',unset]);
+      return groups.map(([lbl,arr])=>`<div class="cnt" style="margin-top:4px;font-weight:700;color:var(--pd)"><span>${esc(lbl)}</span><span>${ar(arr.length)}</span></div>`+arr.map(item).join('')).join('');
+    }
+    if(U.sort==='role'||U.sort==='shift'){
+      const key=U.sort==='role'?'role':'shiftType',map=new Map(),unset=[];
+      list.forEach(p=>{const v=String(p[key]||'').trim();if(!v)unset.push(p);else{if(!map.has(v))map.set(v,[]);map.get(v).push(p)}});
+      const groups=[...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ar')).map(([k,arr])=>[k,arr.sort((a,b)=>a.name.localeCompare(b.name,'ar'))]);
+      if(unset.length)groups.push(['غير محدد',unset.sort((a,b)=>a.name.localeCompare(b.name,'ar'))]);
+      return groups.map(([lbl,arr])=>`<div class="cnt" style="margin-top:4px;font-weight:700;color:var(--pd)"><span>${esc(lbl)}</span><span>${ar(arr.length)}</span></div>`+arr.map(item).join('')).join('');
+    }
+    return list.map(item).join('');
   };
   if(q){
     curList=sorted(S.nurses.filter(p=>(!U.cat||p.cat===U.cat)&&match(p,q)));
@@ -1722,6 +1755,9 @@ function empProgLine3(P,x,o){
   if(st==='إداري'){
     return `الشهر ${fH(o.h)} · ${ar(wkDays)} يوم/أسبوع · ${ar(moDays)} يوم/شهر`;
   }
+  if(/تجميعي/.test(st)){
+    return `الشهر ${fH(o.h)} · ${ar(wkDays)} يوم/أسبوع · ${ar(moDays)} مناوبة تجميعية (24 س)`;
+  }
   if(st.includes('30 ساعة')||st.includes('٣٠ ساعة')||st.includes('مناوبة + يوم إداري')){
     const adminDays=wkDays>1?Math.round(moDays*((wkDays-1)/wkDays)):Math.floor(moDays/2);
     const shiftDays=Math.max(0,moDays-adminDays);
@@ -1786,7 +1822,24 @@ function setDaySup(id){edit(L=>{L.sup=id||''})}
 function selProg(id){const p=S.programs.find(x=>x.id===id);U.py=p.y;U.pm=p.m;U.pid=id;U.pv=null;render()}
 function delProg(id){if(!guard('prog','del'))return;ask('حذف هذا البرنامج بكل جداوله وإجازاته؟',()=>{S.programs=S.programs.filter(x=>x.id!==id);pushNotif('حذف برنامج دوام شهري','admins','dng');if(U.pv===id)U.pv=null;save();render()})}
 const curWd=()=>dayName(pdate(U.pday));
-function rmWd(id){if(!U.pedit)return;const P=S.programs.find(x=>x.id===U.pv),w=curWd();P.wd[w]=(P.wd[w]||[]).filter(x=>x!==id);_progDirty=true;render()}
+function isAssignedInDayTable(P,empId,k){
+  if(!P||!empId)return false;
+  const L=Lview(P,k);
+  return (L.depts||[]).some(dep=>(dep.rows||[]).some(r=>Object.values(r.c||{}).includes(empId)));
+}
+function rmWd(id){
+  if(!U.pedit)return;
+  const P=S.programs.find(x=>x.id===U.pv);if(!P)return;
+  const w=curWd();
+  if(isAssignedInDayTable(P,id,U.pday)){
+    toast(`لا يمكن إزالة «${nameOf(id)}» لأنه موجود في جدول التقسيمات اليومي — أزله من الجدول أولاً`);
+    return;
+  }
+  P.wd[w]=(P.wd[w]||[]).filter(x=>x!==id);
+  _progDirty=true;
+  render();
+  toast(`تمت إزالة «${nameOf(id)}» من قائمة مداومي يوم ${w}`);
+}
 function addWd(id){if(!id||!U.pedit)return;const P=S.programs.find(x=>x.id===U.pv),w=curWd();(P.wd[w]=P.wd[w]||[]).push(id);_progDirty=true;render()}
 function pickDay(k){U.pday=k;U.ptab='day';if(U.owd===dayName(pdate(k)))U.owd=null;if(mob())U.hide=true;render()}
 
@@ -1927,7 +1980,7 @@ function progGrid(p){
   const stCls=p.status==='approved'?'ok':p.status==='modified'?'mod':'prop';
   return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'} ${_scrlOn?'scrl':''}"><div class="bh" id="pbh"><div class="pbh-top">${ic('cal')} <span class="pbh-title">برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg pbh-st-txt">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span><span class="pbh-dot ${stCls}" title="${noteOf(p)}" aria-label="${noteOf(p)}"></span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
-   <div class="pbody ${U.ptab==='day'?'daym':''}" onscroll="onAppScroll(this)">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
+   <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
 }
 function progBody(){
   if(!U.pc)return `<div class="emp">${ic('cal','big')}<br>اختر برنامج دوام كادر من القائمة الجانبية.</div>`;
@@ -2058,6 +2111,44 @@ function setDay(k){U.pday=k;if(U.owd===dayName(pdate(k)))U.owd=null;render()}
 function stepDay(n){const P=progOf(),d=pdate(U.pday);d.setDate(d.getDate()+n);if(d.getMonth()!==P.m)return;setDay(dk(d))}
 function setCell(dep,row,dv,v){edit((L,P)=>{const r=DD(L,dep).rows.find(x=>x.id===row);
   if(v){r.c[dv]=v;const wd=curWd();P.wd[wd]=P.wd[wd]||[];if(!P.wd[wd].includes(v))P.wd[wd].push(v)}else delete r.c[dv]})}
+let _cpCtx=null;
+function openCellPicker(dep,row,dv,curVal){
+  if(!U.pedit)return;
+  const P=progOf();if(!P)return;
+  _cpCtx={dep,row,dv,curVal:curVal||''};
+  modal(`<h3>${ic('user')} اختيار عنصر للتقسيمة</h3>
+    <div class="cp-bar">
+      <button type="button" class="ib pri sq" title="بحث عن عنصر" aria-label="بحث عن عنصر" onclick="const i=document.getElementById('cp_q');if(i)i.focus()">${ic('search')}</button>
+      <input id="cp_q" placeholder="ابحث عن اسم من باقي الكادر أو المداومين…" oninput="renderCellPickerList(this.value)">
+    </div>
+    <div class="cp-list" id="cp_list"></div>`);
+  renderCellPickerList('');
+}
+function renderCellPickerList(qRaw){
+  const el=document.getElementById('cp_list');if(!el||!_cpCtx)return;
+  const P=progOf();if(!P)return;
+  const wd=curWd(),rc=recCat(P),q=norm(String(qRaw||'').trim()),v=_cpCtx.curVal;
+  const ros=(P.wd[wd]||[]).filter(exists);
+  const set=(!v||ros.includes(v))?ros:[...ros,v];
+  const rosEmps=set.map(id=>S.nurses.find(x=>x.id===id)).filter(Boolean);
+  const othEmps=byName(S.nurses.filter(x=>x.cat===rc&&!set.includes(x.id)));
+  const filt=arr=>q?arr.filter(p=>match(p,q)):arr;
+  const fRos=filt(rosEmps),fOth=filt(othEmps);
+  const btn=p=>`<button type="button" class="cp-it ${p.id===v?'on':''}" onclick="pickCellEmp('${p.id}')"><span>#${ar(p.no)} ${esc(p.name)}</span><small>${esc(p.role||'')}${p.workDay?' · '+esc(p.workDay):''}</small></button>`;
+  let h='';
+  if(v&&!q)h+=`<button type="button" class="cp-it" style="color:var(--rd);border-color:#fecaca" onclick="pickCellEmp('')"><span>— إفراغ الموضع —</span><small>إزالة الاسم</small></button>`;
+  if(fRos.length)h+=`<div class="cp-sec">المداومون يوم ${wd} (${ar(fRos.length)})</div>`+fRos.map(btn).join('');
+  if(fOth.length)h+=`<div class="cp-sec">كادر آخر (يُضاف لقائمة اليوم) (${ar(fOth.length)})</div>`+fOth.map(btn).join('');
+  if(!fRos.length&&!fOth.length)h='<div class="emp" style="padding:20px 10px">لا توجد أسماء مطابقة للبحث.</div>';
+  el.innerHTML=h;
+}
+function pickCellEmp(val){
+  if(!_cpCtx)return;
+  const {dep,row,dv}=_cpCtx;
+  _cpCtx=null;
+  closeM();
+  setCell(dep,row,dv,val);
+}
 function addRow(dep){edit(L=>DD(L,dep).rows.push({id:uid(),c:{}}))}
 function delRow(dep,row){edit(L=>{const d=DD(L,dep);d.rows=d.rows.filter(r=>r.id!==row)})}
 function delDept(dep){ask('حذف هذا القسم من جدول اليوم؟',()=>edit(L=>{L.depts=L.depts.filter(d=>d.id!==dep)}))}
@@ -2258,18 +2349,18 @@ function dayTab(P){
    <div class="hint top-h">${mode==='all'?`أي تعديل هنا يتكرر تلقائياً على كل أيام ${wd} في الشهر.`:'التعديل يخص هذا التاريخ فقط.'} · مجموع التقسيمات: <b style="color:${tot===1440?'var(--p)':'#b45309'}">${fH(tot)}</b>${tot===1440?'':' (غير مكتمل 24 ساعة)'}</div>`;
   const sup=shiftSupOf(P,k),supOpts=byName(S.nurses.filter(x=>x.cat===rc));
   const supTr=`<tr class="sup-tr"><td colspan="${nc+1}"><b>مشرف الوردية:</b> ${U.pedit?`<select onchange="setDaySup(this.value)"><option value="">— تلقائي (${sup?esc(sup.name):'غير محدد'}) —</option>${supOpts.map(x=>`<option value="${x.id}" ${L.sup===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${sup?`<span class="lnk-n" style="font-weight:700;color:var(--pd)" onclick="goToRecord('${sup.id}',event)">${esc(sup.name)}</span>${sup.mobile?` · <b dir="ltr">${esc(sup.mobile)}</b>`:''}`:'<span style="color:var(--mu)">غير محدد</span>'}</td></tr>`;
-  const tbl=L.depts.length?`<div class="xs" onscroll="this.parentElement.classList.toggle('scrl',this.scrollTop>20);onAppScroll(this)"><table class="dt" style="min-width:${150+nc*118}px"><thead><tr><th class="f">القسم / الموضع</th>${L.divs.map(d=>`<th>${dLab(d)}<br><small>${fH(dMin(d))}</small></th>`).join('')}</tr></thead><tbody>`+supTr+
+  const tbl=L.depts.length?`<div class="xs"><table class="dt" style="min-width:${150+nc*118}px"><thead><tr><th class="f">القسم / الموضع</th>${L.divs.map(d=>`<th>${dLab(d)}<br><small>${fH(dMin(d))}</small></th>`).join('')}</tr></thead><tbody>`+supTr+
     L.depts.map(dep=>`<tr class="band"><td colspan="${nc+1}"><div class="bd"><span>${esc(dep.name)}</span><span class="bt edt"><button class="ib sm" title="إضافة موضع" onclick="addRow('${dep.id}')">${ic('plus')}</button><button class="ib sm" title="تغيير الاسم" onclick="renDept('${dep.id}')">${ic('edit')}</button><button class="ib sm dng" title="حذف القسم" onclick="delDept('${dep.id}')">${ic('trash')}</button></span></div></td></tr>`+
      dep.rows.map((r,i)=>`<tr><td class="sl">موضع ${ar(i+1)} <button class="rx edt" title="حذف الموضع" onclick="delRow('${dep.id}','${r.id}')">${ic('x')}</button></td>`+L.divs.map(d=>{
        const v=r.c[d.id]||'',bad=v&&occ[d.id+'|'+v]>1,lv=v?onLeave(P,v,k):null;
        const cls=bad?'x':lv?(lv.effType==='absence'?'ab':lv.effType==='delay'?'dl':'lv'):v?'v':'';
        const snTxt=lv?(lv.effType==='delay'?`تأخير ${ar(lv.mins)} د`:lv.effType==='absence'?'غياب':lv.sub?'بديل: '+esc(nameOf(lv.sub)):lvName(lv.effType)):'';
-       const cellInner=U.pedit?`<select onchange="setCell('${dep.id}','${r.id}','${d.id}',this.value)">${opts(v)}</select>`:(v&&exists(v)?`<button type="button" class="cell-lnk" onclick="goToRecord('${v}',event)" title="عرض في السجلات">${esc(nameOf(v))}</button>`:'<span style="color:var(--mu)">—</span>');
+       const cellInner=U.pedit?`<button type="button" class="cell-pick" onclick="openCellPicker('${dep.id}','${r.id}','${d.id}','${v}')">${v&&exists(v)?esc(nameOf(v)):'—'}</button>`:(v&&exists(v)?`<button type="button" class="cell-lnk" onclick="goToRecord('${v}',event)" title="عرض في السجلات">${esc(nameOf(v))}</button>`:'<span style="color:var(--mu)">—</span>');
        return `<td class="${cls}">${cellInner}${lv?`<div class="sn">${snTxt}</div>`:''}</td>`}).join('')+'</tr>').join('')).join('')+'</tbody></table></div>'
     :`<div class="emp">لا توجد أقسام في جدول هذا اليوم.<br><br><button class="ib pri edt" onclick="deptNew()">${ic('plus')} إضافة قسم</button> <button class="ib edt" onclick="addAllDepts()">إضافة أقسام المشفى</button></div>`;
   const R=stats(P),ch=[...new Set([...ros,...Object.keys(R)])].filter(i=>exists(i)&&R[i]&&R[i].daily[k]).map(i=>`<span class="chip lnk-n" onclick="goToRecord('${i}',event)">${esc(nameOf(i))}: <b>${fH(R[i].daily[k])}</b></span>`).join('');
   const hrsBox=U.showDayHrs?`<div class="hint" style="padding:8px 14px;border-top:1px solid rgba(7,144,172,.14);background:rgba(255,255,255,.75)"><b>ساعات العمل في هذا اليوم:</b> ${ch||'—'}</div>`:'';
-  return `<div class="day-wrap">${bar}${tbl}${hrsBox}</div>`;
+  return `<div class="day-wrap ${_scrlOn?'scrl':''}">${bar}${tbl}${hrsBox}</div>`;
 }
 function sumTab(P){
   const R=stats(P),rc=recCat(P),ids=new Set(Object.keys(R));
@@ -2291,23 +2382,48 @@ function sumTab(P){
      return `<div class="pg" style="cursor:default"><span><b>${esc(nameOf(l.emp))}</b><br>${lvName(l.type)}${ct} · ${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${l.sub?'<br>البديل: '+esc(nameOf(l.sub)):''}</span><button class="ib sm edt" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button><button class="ib sm dng edt" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button></div>`}).join('')}</div>`:'<div class="emp" style="padding:20px">لا توجد إجازات مسجلة في هذا الشهر.</div>');
 }
 
-let _scrlOn=false,_lastViewKey='';
-function setScrollState(on){
+let _scrlOn=false,_lastViewKey='',_scrlLockUntil=0,_scrlDelayTimer=null,_scrlTouch=null;
+function setScrollState(on,force){
   if(_scrlOn===on)return;
+  const nowTs=Date.now();
+  if(!force&&nowTs<_scrlLockUntil)return;
   _scrlOn=on;
+  _scrlLockUntil=nowTs+520;
   document.body.classList.toggle('nav-scrl',on);
   const pb=document.querySelector('.blk.pblk');
   if(pb)pb.classList.toggle('scrl',on);
+  const dw=document.querySelector('.day-wrap');
+  if(dw)dw.classList.toggle('scrl',on);
+  placeT();
 }
-function onAppScroll(el){
-  if(!el)return;
-  const top=el.scrollTop||0;
-  if(!_scrlOn&&top>36&&(el.scrollHeight-el.clientHeight>60))setScrollState(true);
-  else if(_scrlOn&&top<=4)setScrollState(false);
+function scheduleScrollState(on){
+  clearTimeout(_scrlDelayTimer);
+  _scrlDelayTimer=setTimeout(()=>setScrollState(on,false),220);
 }
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){_scrlTouch=null;return}
+  if(e.target.closest('select,input,textarea,.md,nav,.ptabs,#pbh')){_scrlTouch=null;return}
+  const sc=e.target.closest('.day-wrap .xs,.pbody,#body');
+  if(!sc){_scrlTouch=null;return}
+  const t=e.touches[0];
+  _scrlTouch={x:t.clientX,y:t.clientY,el:sc,acted:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!_scrlTouch||_scrlTouch.acted||e.touches.length!==1)return;
+  const t=e.touches[0],dx=t.clientX-_scrlTouch.x,dy=t.clientY-_scrlTouch.y,el=_scrlTouch.el;
+  if(Math.abs(dy)<48||Math.abs(dy)<Math.abs(dx)*1.35)return;
+  if(dy<=-48&&!_scrlOn&&el.scrollHeight-el.clientHeight>80&&el.scrollTop>30){
+    _scrlTouch.acted=true;
+    scheduleScrollState(true);
+  }else if(dy>=48&&_scrlOn){
+    _scrlTouch.acted=true;
+    scheduleScrollState(false);
+  }
+},{passive:true});
+document.addEventListener('touchend',()=>{_scrlTouch=null},{passive:true});
 function render(){
   const vk=`${U.view}|${U.pv||''}|${U.ptab||''}|${U.stab||''}`;
-  if(vk!==_lastViewKey){_lastViewKey=vk;setScrollState(false)}
+  if(vk!==_lastViewKey){_lastViewKey=vk;clearTimeout(_scrlDelayTimer);setScrollState(false,true)}
   const v=U.view,tb=document.getElementById('tabs');
   const fs=document.getElementById('facSub');if(fs)fs.textContent=S.facilityName||'';
   const bL=document.getElementById('bL'),cu=curUser();
@@ -2436,7 +2552,7 @@ function onShiftTypeChange(){
   const multi=isMultiShift(v),sW=document.getElementById('f_day_s'),mW=document.getElementById('f_day_m'),h=document.getElementById('f_day_hint');
   if(sW)sW.style.display=multi?'none':'block';
   if(mW)mW.style.display=multi?'block':'none';
-  if(h)h.textContent=/نظام (?:30|٣٠) ساعة|مناوبة \+ يوم إداري/.test(v)?'(اختر يوم المناوبة + اليوم الإداري)':'(يمكنك اختيار أكثر من يوم)';
+  if(h)h.textContent=/تجميعي/.test(v)?'(اختر أيام المناوبة التجميعية — 24 ساعة لكل يوم)':/نظام (?:30|٣٠) ساعة|مناوبة \+ يوم إداري/.test(v)?'(اختر يوم المناوبة + اليوم الإداري)':'(يمكنك اختيار أكثر من يوم)';
   if(multi){
     const cur=document.getElementById('f_day')?.value;
     if(cur&&![...document.querySelectorAll('.f_mchk:checked')].length){
