@@ -70,9 +70,14 @@ aside{animation:sin .3s ease}
 @media(max-width:800px){.tb3{flex-wrap:nowrap;gap:4px}.tb3 .ib{flex:1 1 auto;min-width:0;justify-content:center;padding:7px 3px;font-size:11.5px;gap:3px;white-space:nowrap}.tb3 .i{width:14px;height:14px}}
 @media(max-width:380px){.tb3 .ib{font-size:10.5px;padding:7px 2px;gap:2px}.tb3 .i{width:13px;height:13px}}
 .etag{direction:rtl;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;padding:0 4px;position:relative;z-index:1}
-.etag-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.etag-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.etag-tools .stp{background:rgba(255,255,255,.78);border:1px solid rgba(7,144,172,.18);padding:1px 3px}
+.etag-tools .stp b{min-width:118px;font-size:12.5px}
+.etag-tools .seg{background:rgba(255,255,255,.78);border:1px solid rgba(7,144,172,.18)}
 .etag-tools .ib.sm{background:rgba(255,255,255,.78);border:1px solid rgba(7,144,172,.18)}
+.etag-tools .stp .ib.sm{background:transparent;border:0}
 .etag-tools .ib.sm.pri{background:var(--p);color:#fff;border-color:var(--p)}
+.etag-tools .ib.sm.dng{border-color:rgba(220,38,38,.25)}
 .etag .etag-b{background:#d97706;color:#fff;font-size:12px;font-weight:700;padding:3px 14px 4px;border-radius:10px;margin-inline-start:auto;white-space:nowrap}
 .ro select:disabled{color:inherit;opacity:1}
 .ro .edt,aside.ro .edt{display:none!important}
@@ -651,7 +656,7 @@ function mig(){S.shiftTypes=(S.shiftTypes||[...DEF_SHIFTS]).map(t=>t==='نظام
   S.programs.forEach(p=>{
     if(!p.wd||typeof p.wd!=='object')p.wd=genWd(p.cat);
     DAYS.forEach(d=>{if(!Array.isArray(p.wd[d[0]]))p.wd[d[0]]=[]});
-    p.tpl=p.tpl||{};p.ovr=p.ovr||{};
+    p.tpl=p.tpl||{};p.ovr=p.ovr||{};p.wdOvr=p.wdOvr||{};
     Object.values(p.tpl).forEach(normL);Object.values(p.ovr).forEach(normL);
     (p.leaves||[]).forEach(l=>{if(!seenLv.has(l.id)){seenLv.add(l.id);S.leaves.push({...l,ts:l.ts||Date.now()})}});
     p.leaves=p.leaves||[];
@@ -1390,7 +1395,7 @@ function getOnDutySnapshot(nowDate){
   activeProgs.forEach(P=>{
     const L=Lview(P,k),info=activeDivInfo(L.divs,nowDate);
     if(info&&!primaryDiv)primaryDiv=info;
-    (P.wd[wd]||[]).filter(exists).forEach(id=>{
+    dayRosterOf(P,k).forEach(id=>{
       const lv=onLeave(P,id,k);
       if(lv&&lv.effType!=='delay'){leaveIds.add(id);if(lv.sub&&exists(lv.sub))todayIds.add(lv.sub)}
       else todayIds.add(id);
@@ -1615,13 +1620,13 @@ function renderSide(){
   if(U.view==='programs'){
     const P=S.programs.find(x=>x.id===U.pv);
     if(P){
-      const wd=curWd(),ow=U.owd&&U.owd!==wd?U.owd:null,ex=l=>(l||[]).filter(id=>S.nurses.some(x=>x.id===id)),ids=ex(P.wd[wd]);
-      cr.innerHTML=`<button class="ib dayb" title="اليوم المختار من لوحة العرض الرئيسية" onclick="U.hide=false;render()">${wd}</button><div class="dsel w" title="اختيار يوم آخر"><span>${ow||'يوم آخر'}</span>${ic('chd')}<select onchange="U.owd=this.value||null;renderSide()"><option value="">— يوم آخر —</option>${DAYS.filter(x=>x[0]!==wd).map(x=>`<option ${x[0]===ow?'selected':''}>${x[0]}</option>`).join('')}</select></div>`;
+      const wd=curWd(),ow=U.owd&&U.owd!==wd?U.owd:null,ex=l=>(l||[]).filter(id=>S.nurses.some(x=>x.id===id)),ids=dayRosterOf(P,U.pday),dtTxt=fmt(U.pday);
+      cr.innerHTML=`<button class="ib dayb" title="اليوم والتاريخ المختار" onclick="U.hide=false;render()">${wd} · ${dtTxt}</button><div class="dsel w" title="اختيار يوم آخر"><span>${ow||'يوم آخر'}</span>${ic('chd')}<select onchange="U.owd=this.value||null;renderSide()"><option value="">— يوم آخر —</option>${DAYS.filter(x=>x[0]!==wd).map(x=>`<option ${x[0]===ow?'selected':''}>${x[0]}</option>`).join('')}</select></div>`;
       const row=(x,btn)=>`<div class="d" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span><small>${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}</small>${btn}</div>`,
         by=id=>S.nurses.find(y=>y.id===id);
       const R=stats(P),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday),inTbl=isAssignedInDayTable(P,id,U.pday);
-        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?(lv.effType==='absence'?'<em class="bdg dng">غياب</em>':lv.effType==='delay'?'<em class="bdg warn">تأخير</em>':'<em class="bdg">إجازة</em>'):''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt dng" style="${inTbl?'opacity:.35':''}" title="${inTbl?'موجود في جدول التقسيمات اليومي (لا يمكن إزالته)':'إزالة من قائمة يوم '+wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
-      el.innerHTML=`<div class="cnt"><span>المداومون يوم ${wd}: ${ar(ids.length)}</span></div>`+
+        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?(lv.effType==='absence'?'<em class="bdg dng">غياب</em>':lv.effType==='delay'?'<em class="bdg warn">تأخير</em>':'<em class="bdg">إجازة</em>'):''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt dng" style="${inTbl?'opacity:.35':''}" title="${inTbl?'موجود في جدول التقسيمات اليومي (لا يمكن إزالته)':'إزالة من تاريخ '+dtTxt}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
+      el.innerHTML=`<div class="cnt"><span>المداومون يوم ${wd} (${dtTxt}): ${ar(ids.length)}</span></div>`+
         (ids.map(rowM).join('')||'<div class="emp" style="padding:14px 10px;font-size:13px">لا يوجد كادر في هذا اليوم.</div>')+
         `<div class="cnt" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.7)"><span>${ow?`المداومون يوم ${ow}: ${ar(ex(P.wd[ow]).length)}`:'يوم آخر'}</span></div>`+
         (ow?(ex(P.wd[ow]).map(id=>row(by(id),ids.includes(id)?`<button class="ed ad done edt" title="مضاف مسبقاً إلى يوم ${wd}" disabled>${ic('check')}</button>`:`<button class="ed ad edt" title="إضافة إلى يوم ${wd}" onclick="addWd('${id}')">${ic('plus')}</button>`)).join('')||`<div class="emp" style="padding:14px 10px;font-size:13px">لا يوجد كادر في يوم ${ow}.</div>`)
@@ -1750,7 +1755,7 @@ function addProg(){if(!guard('prog','add'))return;
 function saveProg(){
   const st=gv('pn_st'),base=st==='modified'?S.programs.find(x=>x.id===gv('pn_base')):null;
   const no=(S.progSeq[U.pc]||0)+1;S.progSeq[U.pc]=no;
-  const p={id:uid(),cat:U.pc,y:U.py,m:U.pm,no,status:st,base:base?base.id:null,baseNo:base?base.no:null,ts:Date.now(),wd:base?cl(base.wd):genWd(U.pc),tpl:base?cl(base.tpl):{},ovr:base?cl(base.ovr):{},leaves:base?cl(base.leaves):[]};
+  const p={id:uid(),cat:U.pc,y:U.py,m:U.pm,no,status:st,base:base?base.id:null,baseNo:base?base.no:null,ts:Date.now(),wd:base?cl(base.wd):genWd(U.pc),wdOvr:base?cl(base.wdOvr||{}):{},tpl:base?cl(base.tpl):{},ovr:base?cl(base.ovr):{},leaves:base?cl(base.leaves):[]};
   S.programs.push(p);pushNotif(`إنشاء برنامج شهري جديد رقم ${ar(no)} (${MONTHS[U.pm]} ${ar(U.py)})`,'admins','ok');save();closeM();openProg(p.id,1);toast('تم إنشاء البرنامج رقم '+ar(no));
 }
 let _progSnap=null,_progDirty=false;
@@ -1759,7 +1764,7 @@ function empProgLine3(P,x,o){
   const wkDays=DAYS.filter(d=>(P.wd[d[0]]||[]).includes(x.id)).length;
   let moDays=0;
   for(let d=1;d<=nDays;d++){const dt=new Date(P.y,P.m,d),k=dk(dt),wd=dayName(dt);
-    if((P.wd[wd]||[]).includes(x.id)){const lv=onLeave(P,x.id,k);if(!lv||lv.effType==='delay')moDays++}}
+    if(dayRosterOf(P,k).includes(x.id)){const lv=onLeave(P,x.id,k);if(!lv||lv.effType==='delay')moDays++}}
   const st=String(x.shiftType||'');
   if(st==='إداري'){
     return `الشهر ${fH(o.h)} · ${ar(wkDays)} يوم/أسبوع · ${ar(moDays)} يوم/شهر`;
@@ -1809,7 +1814,7 @@ function showDayStaffModal(progId,k,e){
   if(e)e.stopPropagation();
   const p=S.programs.find(x=>x.id===progId);if(!p)return;
   const dt=pdate(k),wd=dayName(dt),seen=new Set(),list=[];
-  (p.wd[wd]||[]).filter(exists).forEach(id=>{if(!seen.has(id)){seen.add(id);list.push(S.nurses.find(x=>x.id===id))}});
+  dayRosterOf(p,k).forEach(id=>{if(!seen.has(id)){seen.add(id);list.push(S.nurses.find(x=>x.id===id))}});
   const L=Lview(p,k);
   (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a&&exists(a)&&!seen.has(a)){seen.add(a);list.push(S.nurses.find(x=>x.id===a))}})));
   modal(`<h3>${ic('user')} المداومون يوم ${wd} (${fmt(k)}) — ${ar(list.length)}</h3>`+
@@ -1819,7 +1824,7 @@ function showDayStaffModal(progId,k,e){
 function shiftSupOf(P,k){
   const L=Lview(P,k);
   if(L.sup&&exists(L.sup))return S.nurses.find(x=>x.id===L.sup);
-  const wd=dayName(pdate(k)),pool=new Set((P.wd[wd]||[]).filter(exists));
+  const pool=new Set(dayRosterOf(P,k));
   (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a&&exists(a))pool.add(a)})));
   for(const id of pool){
     const emp=S.nurses.find(x=>x.id===id);
@@ -1839,17 +1844,31 @@ function isAssignedInDayTable(P,empId,k){
 function rmWd(id){
   if(!U.pedit)return;
   const P=S.programs.find(x=>x.id===U.pv);if(!P)return;
-  const w=curWd();
-  if(isAssignedInDayTable(P,id,U.pday)){
+  const k=U.pday,w=curWd();
+  if(isAssignedInDayTable(P,id,k)){
     toast(`لا يمكن إزالة «${nameOf(id)}» لأنه موجود في جدول التقسيمات اليومي — أزله من الجدول أولاً`);
     return;
   }
-  P.wd[w]=(P.wd[w]||[]).filter(x=>x!==id);
+  P.wdOvr=P.wdOvr||{};
+  if(!Array.isArray(P.wdOvr[k]))P.wdOvr[k]=[...(P.wd[w]||[])];
+  P.wdOvr[k]=P.wdOvr[k].filter(x=>x!==id);
   _progDirty=true;
   render();
-  toast(`تمت إزالة «${nameOf(id)}» من قائمة مداومي يوم ${w}`);
+  toast(`تمت إزالة «${nameOf(id)}» من تاريخ ${fmt(k)}`);
 }
-function addWd(id){if(!id||!U.pedit)return;const P=S.programs.find(x=>x.id===U.pv),w=curWd();(P.wd[w]=P.wd[w]||[]).push(id);_progDirty=true;render()}
+function addWd(id){
+  if(!id||!U.pedit)return;
+  const P=S.programs.find(x=>x.id===U.pv);if(!P)return;
+  const k=U.pday,w=curWd();
+  if(P.wdOvr&&Array.isArray(P.wdOvr[k])){
+    if(!P.wdOvr[k].includes(id))P.wdOvr[k].push(id);
+  }else{
+    P.wd[w]=P.wd[w]||[];
+    if(!P.wd[w].includes(id))P.wd[w].push(id);
+  }
+  _progDirty=true;
+  render();
+}
 function pickDay(k){U.pday=k;U.ptab='day';if(U.owd===dayName(pdate(k)))U.owd=null;if(mob())U.hide=true;render()}
 
 function progHead(){
@@ -1865,7 +1884,7 @@ function weeksHtml(p){
   for(let d=1;d<=n;d++){const dt=new Date(p.y,p.m,d),i=(dt.getDay()+1)%7;if(!cur||i===0){cur={wk:wkNo(dt),c:Array(7).fill(null)};rows.push(cur)}cur.c[i]=dt}
   return '<div class="wkw">'+rows.map(r=>`<div class="wk"><div class="wn">الأسبوع<b>${ar(r.wk)}</b></div>`+r.c.map(dt=>{
      if(!dt)return '<div class="dc e"></div>';
-     const k=dk(dt),c=(p.wd[dayName(dt)]||[]).filter(exists).length;
+     const k=dk(dt),c=dayRosterOf(p,k).length;
      return `<div class="dc ${U.pday===k?'on':''}" onclick="pickDay('${k}')"><b>${dayName(dt)}</b><span>${ar(`${dt.getDate()}-${dt.getMonth()+1}-${dt.getFullYear()}`)}</span><small class="dc-cnt" onclick="showDayStaffModal('${p.id}','${k}',event)" title="عرض أسماء المداومين">${c?ar(c)+' مداوم':'—'}</small></div>`}).join('')+'</div>').join('')+'</div>';
 }
 function buildWeeklyRosterHtml(p){
@@ -1877,7 +1896,7 @@ function buildWeeklyRosterHtml(p){
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
     const seen=new Set(),names=[];
-    (p.wd[wd]||[]).filter(exists).forEach(id=>{
+    dayRosterOf(p,k).forEach(id=>{
       const eff=effOf(p,k,id);
       if(eff&&exists(eff)&&!seen.has(eff)){seen.add(eff);names.push(nameOf(eff))}
     });
@@ -1987,7 +2006,8 @@ function progGrid(p){
   const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة جدول المناوبين</button>`:
     U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة</button>`:'';
   const stCls=p.status==='approved'?'ok':p.status==='modified'?'mod':'prop';
-  const dayTools=U.ptab==='day'?`<div class="etag-tools">${U.pedit?`<button class="ib sm" onclick="divForm()">${ic('gear')} التقسيمات</button><button class="ib sm pri" onclick="deptNew()">${ic('plus')} قسم</button><button class="ib sm" onclick="copyForm()">${ic('down')} نسخ إلى أيام</button>`:''}<button class="ib sm ${U.showDayHrs?'pri':''}" onclick="U.showDayHrs=!U.showDayHrs;render()" title="إظهار / إخفاء ساعات العمل لهذا اليوم">${ic('chart')} ساعات اليوم</button></div>`:'';
+  const dk_=U.pday,wd_=dayName(pdate(dk_)),mode_=modeOf(p,dk_),hasO_=!!p.ovr[dk_];
+  const dayTools=U.ptab==='day'?`<div class="etag-tools"><div class="stp"><button class="ib sm" onclick="stepDay(-1)">${ic('cr')}</button><b>${dlabel(dk_)}</b><button class="ib sm" onclick="stepDay(1)">${ic('cl')}</button></div>${U.pedit?`<div class="seg"><button class="${mode_==='all'?'on':''}" ${hasO_?'disabled':''} onclick="U.scope='all';render()">كل أيام ${wd_}</button><button class="${mode_==='date'?'on':''}" ${hasO_?'disabled':''} onclick="U.scope='date';render()">هذا التاريخ فقط</button></div>`:''}${hasO_?`<em class="bdg">تخصيص لهذا التاريخ</em>${U.pedit?`<button class="ib sm dng" onclick="delOvr()">${ic('trash')} إلغاء التخصيص</button>`:''}`:''}${U.pedit?`<button class="ib sm" onclick="divForm()">${ic('gear')} التقسيمات</button><button class="ib sm pri" onclick="deptNew()">${ic('plus')} قسم</button><button class="ib sm" onclick="copyForm()">${ic('down')} نسخ إلى أيام</button>`:''}<button class="ib sm ${U.showDayHrs?'pri':''}" onclick="U.showDayHrs=!U.showDayHrs;render()" title="إظهار / إخفاء ساعات العمل لهذا اليوم">${ic('chart')} ساعات اليوم</button></div>`:'';
   const topStrip=(U.pedit||U.ptab==='day')?`<div class="etag">${dayTools}${U.pedit?'<span class="etag-b">وضع التعديل</span>':''}</div>`:'';
   return `${topStrip}<div class="blk pblk ${U.pedit?'':'ro'} ${_scrlOn?'scrl':''}"><div class="bh" id="pbh"><div class="pbh-top">${ic('cal')} <span class="pbh-title">برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg pbh-st-txt">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span><span class="pbh-dot ${stCls}" title="${noteOf(p)}" aria-label="${noteOf(p)}"></span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
@@ -2100,6 +2120,7 @@ const recCat=P=>PROGS.find(c=>c[0]===P.cat)[2];
 function safeL(L){if(!L)return {divs:defDivs(),depts:[]};if(!Array.isArray(L.divs)||!L.divs.length)L.divs=defDivs();if(!Array.isArray(L.depts))L.depts=[];L.depts.forEach(d=>{if(!Array.isArray(d.rows))d.rows=[];d.rows.forEach(r=>{if(!r.c)r.c={}})});return L}
 function tplOf(P,wd){P.tpl=P.tpl||{};return safeL(P.tpl[wd]||(P.tpl[wd]={divs:defDivs(),depts:[]}))}
 const Lview=(P,k)=>safeL((P.ovr&&P.ovr[k])||tplOf(P,dayName(pdate(k))));
+const dayRosterOf=(P,k)=>((P.wdOvr&&Array.isArray(P.wdOvr[k]))?P.wdOvr[k]:(P.wd&&P.wd[dayName(pdate(k))])||[]).filter(exists);
 const modeOf=(P,k)=>P.ovr[k]?'date':U.scope;
 function edit(fn){if(!U.pedit)return;const P=progOf(),k=U.pday,wd=dayName(pdate(k));let L;
   if(modeOf(P,k)==='date')L=P.ovr[k]||(P.ovr[k]=cl(tplOf(P,wd)));else L=tplOf(P,wd);
@@ -2120,7 +2141,7 @@ function stats(P){
       const o=g(w),m=dMin(D);o.h+=m;o.sh++;o.days.add(k);o.daily[k]=(o.daily[k]||0)+m})))}
   const mPre=`${P.y}-${pad(P.m+1)}-`;
   const empIds=new Set(Object.keys(R));
-  Object.values(P.wd||{}).forEach(l=>(l||[]).forEach(i=>empIds.add(i)));
+  Object.values(P.wd||{}).forEach(l=>(l||[]).forEach(i=>empIds.add(i)));Object.values(P.wdOvr||{}).forEach(l=>(l||[]).forEach(i=>empIds.add(i)));
   S.leaves.forEach(l=>{if(exists(l.emp))empIds.add(l.emp)});
   empIds.forEach(id=>{
     if(!exists(id))return;
@@ -2140,7 +2161,7 @@ function stats(P){
 function setDay(k){U.pday=k;if(U.owd===dayName(pdate(k)))U.owd=null;render()}
 function stepDay(n){const P=progOf(),d=pdate(U.pday);d.setDate(d.getDate()+n);if(d.getMonth()!==P.m)return;setDay(dk(d))}
 function setCell(dep,row,dv,v){edit((L,P)=>{const r=DD(L,dep).rows.find(x=>x.id===row);
-  if(v){r.c[dv]=v;const wd=curWd();P.wd[wd]=P.wd[wd]||[];if(!P.wd[wd].includes(v))P.wd[wd].push(v)}else delete r.c[dv]})}
+  if(v){r.c[dv]=v;const k=U.pday,wd=curWd();if(P.wdOvr&&Array.isArray(P.wdOvr[k])){if(!P.wdOvr[k].includes(v))P.wdOvr[k].push(v)}else{P.wd[wd]=P.wd[wd]||[];if(!P.wd[wd].includes(v))P.wd[wd].push(v)}}else delete r.c[dv]})}
 let _cpCtx=null;
 function openCellPicker(dep,row,dv,curVal){
   if(!U.pedit)return;
@@ -2158,7 +2179,7 @@ function renderCellPickerList(qRaw){
   const el=document.getElementById('cp_list');if(!el||!_cpCtx)return;
   const P=progOf();if(!P)return;
   const wd=curWd(),rc=recCat(P),q=norm(String(qRaw||'').trim()),v=_cpCtx.curVal;
-  const ros=(P.wd[wd]||[]).filter(exists);
+  const ros=dayRosterOf(P,U.pday);
   const set=(!v||ros.includes(v))?ros:[...ros,v];
   const rosEmps=set.map(id=>S.nurses.find(x=>x.id===id)).filter(Boolean);
   const othEmps=byName(S.nurses.filter(x=>x.cat===rc&&!set.includes(x.id)));
@@ -2210,8 +2231,9 @@ function copyDo(){
   ws.forEach(w=>{P.tpl[w]=cl(L);P.wd[w]=P.wd[w]||[];ids.forEach(i=>{if(!P.wd[w].includes(i))P.wd[w].push(i)})});
   if(dtVal){
     P.ovr=P.ovr||{};P.ovr[dtVal]=cl(L);
-    const dw=dayName(pdate(dtVal));P.wd[dw]=P.wd[dw]||[];
-    ids.forEach(i=>{if(!P.wd[dw].includes(i))P.wd[dw].push(i)});
+    const dw=dayName(pdate(dtVal));
+    if(P.wdOvr&&Array.isArray(P.wdOvr[dtVal])){ids.forEach(i=>{if(!P.wdOvr[dtVal].includes(i))P.wdOvr[dtVal].push(i)})}
+    else{P.wd[dw]=P.wd[dw]||[];ids.forEach(i=>{if(!P.wd[dw].includes(i))P.wd[dw].push(i)})}
   }
   closeM();_progDirty=true;render();
   const parts=[];
@@ -2388,13 +2410,9 @@ function leavesBody(){
 }
 
 function dayTab(P){
-  const k=U.pday,wd=dayName(pdate(k)),L=Lview(P,k),mode=modeOf(P,k),rc=recCat(P),hasO=!!P.ovr[k],ros=(P.wd[wd]||[]).filter(exists),tot=L.divs.reduce((a,d)=>a+dMin(d),0),nc=L.divs.length;
+  const k=U.pday,L=Lview(P,k),rc=recCat(P),ros=dayRosterOf(P,k),nc=L.divs.length;
   const occ={};L.depts.forEach(d=>d.rows.forEach(r=>Object.entries(r.c).forEach(([dv,a])=>{const q=dv+'|'+a;occ[q]=(occ[q]||0)+1})));
-  const opts=v=>{const set=(!v||ros.includes(v))?ros:[...ros,v],oth=byName(S.nurses.filter(x=>x.cat===rc&&!set.includes(x.id)));
-    return '<option value="">—</option>'+set.map(i=>`<option value="${i}" ${i===v?'selected':''}>${esc(nameOf(i))}</option>`).join('')+(oth.length?'<optgroup label="كادر آخر (يُضاف لقائمة اليوم)">'+oth.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'</optgroup>':'')};
-  const bar=`<div class="dbar"><div class="stp"><button class="ib sm" onclick="stepDay(-1)">${ic('cr')}</button><b>${dlabel(k)}</b><button class="ib sm" onclick="stepDay(1)">${ic('cl')}</button></div>
-   <div class="seg edt hide-scrl"><button class="${mode==='all'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='all';render()">كل أيام ${wd}</button><button class="${mode==='date'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='date';render()">هذا التاريخ فقط</button></div>
-   ${hasO?`<em class="bdg hide-scrl">تخصيص لهذا التاريخ</em><button class="ib sm dng edt hide-scrl" onclick="delOvr()">${ic('trash')} إلغاء التخصيص</button>`:''}</div>`;
+  const bar='';
   const sup=shiftSupOf(P,k),supOpts=byName(S.nurses.filter(x=>x.cat===rc));
   const supTr=`<tr class="sup-tr"><td colspan="${nc+1}"><b>مشرف الوردية:</b> ${U.pedit?`<select onchange="setDaySup(this.value)"><option value="">— تلقائي (${sup?esc(sup.name):'غير محدد'}) —</option>${supOpts.map(x=>`<option value="${x.id}" ${L.sup===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${sup?`<span class="lnk-n" style="font-weight:700;color:var(--pd)" onclick="goToRecord('${sup.id}',event)">${esc(sup.name)}</span>${sup.mobile?` · <b dir="ltr">${esc(sup.mobile)}</b>`:''}`:'<span style="color:var(--mu)">غير محدد</span>'}</td></tr>`;
   const tbl=L.depts.length?`<div class="xs"><table class="dt" style="min-width:${150+nc*118}px"><thead><tr><th class="f">القسم / الموضع</th>${L.divs.map(d=>`<th>${dLab(d)}<br><small>${fH(dMin(d))}</small></th>`).join('')}</tr></thead><tbody>`+supTr+
@@ -2412,7 +2430,7 @@ function dayTab(P){
 }
 function sumTab(P){
   const R=stats(P),rc=recCat(P),ids=new Set(Object.keys(R));
-  Object.values(P.wd||{}).forEach(l=>(l||[]).forEach(i=>ids.add(i)));
+  Object.values(P.wd||{}).forEach(l=>(l||[]).forEach(i=>ids.add(i)));Object.values(P.wdOvr||{}).forEach(l=>(l||[]).forEach(i=>ids.add(i)));
   const lv=leavesInPeriod(P.y,P.m).filter(l=>{const e=S.nurses.find(n=>n.id===l.emp);return e&&e.cat===rc});
   lv.forEach(l=>ids.add(l.emp));
   const empOnly=isEmpOnly(),me=curEmp();
@@ -2503,7 +2521,21 @@ function render(){
   if(v==='records'){document.getElementById('body').innerHTML=profile();return}
   if(v==='leaves'){tb.innerHTML=leavesHead();document.getElementById('body').innerHTML=leavesBody();return}
   if(v==='requests'){tb.innerHTML=reqHead();document.getElementById('body').innerHTML=reqBody();return}
-  if(v==='programs'){tb.innerHTML=inPv?'':progHead();document.getElementById('body').innerHTML=progBody();if(inPv)placeT();return}
+  if(v==='programs'){
+    const prevXs=document.querySelector('.day-wrap .xs');
+    const prevScr=prevXs?{l:prevXs.scrollLeft,t:prevXs.scrollTop,k:U.pday,pv:U.pv,pt:U.ptab}:null;
+    const prevDl=document.getElementById('dl'),prevDlT=prevDl?prevDl.scrollTop:0;
+    tb.innerHTML=inPv?'':progHead();
+    document.getElementById('body').innerHTML=progBody();
+    if(inPv)placeT();
+    if(prevScr&&prevScr.k===U.pday&&prevScr.pv===U.pv&&prevScr.pt===U.ptab){
+      const newXs=document.querySelector('.day-wrap .xs');
+      if(newXs){newXs.scrollLeft=prevScr.l;newXs.scrollTop=prevScr.t}
+    }
+    const newDl=document.getElementById('dl');
+    if(newDl&&prevDlT)newDl.scrollTop=prevDlT;
+    return;
+  }
   tb.innerHTML=DAYS.map((d,i)=>`<button class="tab ${U.tab===i?'on':''}" onclick="U.tab=${i};render()">${d[0]}</button>`).join('')+
     `<button class="tab ${U.tab===-1?'on':''}" onclick="U.tab=-1;render()">ملخص الشهر</button><span class="t">${U.dept==='all'?'كل الأقسام':esc((S.depts.find(d=>d.id===U.dept)||{}).name||'')}</span>`;
   document.getElementById('body').innerHTML=U.tab===-1?summary():blocks();
@@ -2565,7 +2597,7 @@ function deptDel(id){if(!guard('prog','del'))return;ask('حذف القسم وك�
 
 function nd(id){if(!guard('emp','del'))return;const _nm=nameOf(id);ask('حذف هذا الموظف وجميع تعييناته؟',()=>{S.nurses=S.nurses.filter(n=>n.id!==id);pushNotif(`حذف العنصر «${_nm}»`,'admins','dng');if(U.sel===id)U.sel=null;
   S.leaves=(S.leaves||[]).filter(l=>l.emp!==id&&l.sub!==id);
-  S.programs.forEach(p=>{Object.keys(p.wd).forEach(k=>p.wd[k]=p.wd[k].filter(x=>x!==id));p.leaves=(p.leaves||[]).filter(l=>l.emp!==id&&l.sub!==id);
+  S.programs.forEach(p=>{Object.keys(p.wd).forEach(k=>p.wd[k]=p.wd[k].filter(x=>x!==id));Object.keys(p.wdOvr||{}).forEach(k=>p.wdOvr[k]=(p.wdOvr[k]||[]).filter(x=>x!==id));p.leaves=(p.leaves||[]).filter(l=>l.emp!==id&&l.sub!==id);
     [...Object.values(p.tpl||{}),...Object.values(p.ovr||{})].forEach(L=>L.depts.forEach(d=>d.rows.forEach(r=>Object.keys(r.c).forEach(k=>{if(r.c[k]===id)delete r.c[k]}))))});
   Object.keys(S.sched).forEach(k=>{if(S.sched[k]===id)delete S.sched[k]});save();render()})}
 
@@ -2751,7 +2783,7 @@ function delSelected(){if(!guard('emp','del'))return;
     if(rm.has(U.sel))U.sel=null;
     S.leaves=(S.leaves||[]).filter(l=>!rm.has(l.emp)&&!rm.has(l.sub));
     S.programs.forEach(p=>{
-      Object.keys(p.wd).forEach(k=>p.wd[k]=p.wd[k].filter(x=>!rm.has(x)));
+      Object.keys(p.wd).forEach(k=>p.wd[k]=p.wd[k].filter(x=>!rm.has(x)));Object.keys(p.wdOvr||{}).forEach(k=>p.wdOvr[k]=(p.wdOvr[k]||[]).filter(x=>!rm.has(x)));
       p.leaves=(p.leaves||[]).filter(l=>!rm.has(l.emp)&&!rm.has(l.sub));
       [...Object.values(p.tpl||{}),...Object.values(p.ovr||{})].forEach(L=>L.depts.forEach(d=>d.rows.forEach(r=>Object.keys(r.c).forEach(k=>{if(rm.has(r.c[k]))delete r.c[k]}))));
     });
