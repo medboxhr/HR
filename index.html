@@ -339,7 +339,18 @@ td.dl{background:#e0f2fe}td.dl select{color:#0369a1;font-weight:700}
 .blk.pblk>.bh,.blk.pblk>.ptabs{flex-shrink:0;position:relative;z-index:4}
 .blk.pblk>.ptabs{background:rgba(255,255,255,.85)}
 .pbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
-.pbody table.dt thead th{position:sticky;top:0;z-index:3}
+.pbody.daym{overflow:hidden}
+.day-wrap{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.day-wrap .dbar{flex-shrink:0;transition:padding .18s}
+.day-wrap .hint{flex-shrink:0}
+.day-wrap .xs{flex:1;min-height:0;overflow:auto}
+.day-wrap table.dt thead th{position:sticky;top:0;z-index:3;transition:padding .18s,font-size .18s}
+.day-wrap.scrl .dbar{padding:4px 10px;gap:6px;background:rgba(255,255,255,.92);border-bottom:1px solid rgba(7,144,172,.18)}
+.day-wrap.scrl .dbar .hide-scrl,.day-wrap.scrl .hint.top-h{display:none}
+.day-wrap.scrl .stp b{font-size:12px;min-width:112px}
+.day-wrap.scrl table.dt thead th{padding:4px 2px;font-size:11px;line-height:1.15}
+.day-wrap.scrl table.dt thead th small{display:none}
+.day-wrap.scrl table.dt th.f{width:96px;font-size:11px}
 tr.sup-tr td{background:#f0f9ff;text-align:right;padding:7px 12px;font-size:13px;color:var(--tx);border-bottom:2px solid rgba(7,144,172,.28)}
 tr.sup-tr select{width:auto;padding:4px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:12.5px;margin-inline:6px;text-align:right;text-align-last:right}
 tr.ps-sup-tr td{background:#f0f9ff;text-align:right;padding:6px 10px;font-size:12px;font-weight:700;color:#0f172a}
@@ -544,7 +555,7 @@ const FB_KEY='hr_fb_cfg_v1',AUTH_KEY='hr_auth_v1';
 const FB_DEF={url:'https://medbox-hr-default-rtdb.firebaseio.com',apiKey:'AIzaSyCeLd-Ki9EaLjADkG7YlTyQY0Bxp-RYHWg',path:'hospital_hr'};
 let FB={url:FB_DEF.url,apiKey:FB_DEF.apiKey,token:'',refreshToken:'',email:'',path:FB_DEF.path,connected:false,lastSync:null};
 try{const fc=JSON.parse(localStorage.getItem(FB_KEY));if(fc){Object.assign(FB,fc);if(!FB.url)FB.url=FB_DEF.url;if(!FB.apiKey)FB.apiKey=FB_DEF.apiKey;if(!FB.path)FB.path=FB_DEF.path}}catch(e){}
-let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth()};
+let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth(),showDayHrs:false};
 try{const au=localStorage.getItem(AUTH_KEY);if(au){const f=S.users&&S.users.find(x=>x.id===au);if(f)U.user=f.id}}catch(e){}
 
 function mv(k){U.m+=k;if(U.m>11){U.m=0;U.y++}if(U.m<0){U.m=11;U.y--}render()}
@@ -1628,7 +1639,7 @@ function openProg(id,ed){
   const p=S.programs.find(x=>x.id===id);if(!p)return;
   U.pedit=!!ed;
   _progSnap=ed?cl(p):null;_progDirty=false;
-  U.pc=p.cat;U.py=p.y;U.pm=p.m;U.pid=id;U.pv=id;U.ptab='weeks';
+  U.pc=p.cat;U.py=p.y;U.pm=p.m;U.pid=id;U.pv=id;U.ptab='weeks';U.showDayHrs=false;
   const t=new Date(),k=(t.getFullYear()===p.y&&t.getMonth()===p.m)?dk(t):dk(new Date(p.y,p.m,1));U.pday=k;U.pwd=dayName(pdate(k));if(mob())U.hide=true;render();
 }
 function closeProg(){
@@ -1807,7 +1818,7 @@ function progGrid(p){
     U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:'';
   return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
-   <div class="pbody">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
+   <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
 }
 function progBody(){
   if(!U.pc)return `<div class="emp">${ic('cal','big')}<br>اختر برنامج دوام كادر من القائمة الجانبية.</div>`;
@@ -2132,13 +2143,13 @@ function dayTab(P){
   const opts=v=>{const set=(!v||ros.includes(v))?ros:[...ros,v],oth=byName(S.nurses.filter(x=>x.cat===rc&&!set.includes(x.id)));
     return '<option value="">—</option>'+set.map(i=>`<option value="${i}" ${i===v?'selected':''}>${esc(nameOf(i))}</option>`).join('')+(oth.length?'<optgroup label="كادر آخر (يُضاف لقائمة اليوم)">'+oth.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'</optgroup>':'')};
   const bar=`<div class="dbar"><div class="stp"><button class="ib sm" onclick="stepDay(-1)">${ic('cr')}</button><b>${dlabel(k)}</b><button class="ib sm" onclick="stepDay(1)">${ic('cl')}</button></div>
-   <div class="seg edt"><button class="${mode==='all'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='all';render()">كل أيام ${wd}</button><button class="${mode==='date'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='date';render()">هذا التاريخ فقط</button></div>
-   ${hasO?`<em class="bdg">تخصيص لهذا التاريخ</em><button class="ib sm dng edt" onclick="delOvr()">${ic('trash')} إلغاء التخصيص</button>`:''}
-   <span style="flex:1"></span><button class="ib sm edt" onclick="divForm()">${ic('gear')} التقسيمات</button><button class="ib sm pri edt" onclick="deptNew()">${ic('plus')} قسم</button><button class="ib sm edt" onclick="copyForm()">${ic('down')} نسخ إلى أيام</button></div>
-   <div class="hint">${mode==='all'?`أي تعديل هنا يتكرر تلقائياً على كل أيام ${wd} في الشهر.`:'التعديل يخص هذا التاريخ فقط.'} · مجموع التقسيمات: <b style="color:${tot===1440?'var(--p)':'#b45309'}">${fH(tot)}</b>${tot===1440?'':' (غير مكتمل ٢٤ ساعة)'}</div>`;
+   <div class="seg edt hide-scrl"><button class="${mode==='all'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='all';render()">كل أيام ${wd}</button><button class="${mode==='date'?'on':''}" ${hasO?'disabled':''} onclick="U.scope='date';render()">هذا التاريخ فقط</button></div>
+   ${hasO?`<em class="bdg hide-scrl">تخصيص لهذا التاريخ</em><button class="ib sm dng edt hide-scrl" onclick="delOvr()">${ic('trash')} إلغاء التخصيص</button>`:''}
+   <span style="flex:1"></span><button class="ib sm edt hide-scrl" onclick="divForm()">${ic('gear')} التقسيمات</button><button class="ib sm pri edt hide-scrl" onclick="deptNew()">${ic('plus')} قسم</button><button class="ib sm edt hide-scrl" onclick="copyForm()">${ic('down')} نسخ إلى أيام</button><button class="ib sm ${U.showDayHrs?'pri':''}" onclick="U.showDayHrs=!U.showDayHrs;render()" title="إظهار / إخفاء ساعات العمل لهذا اليوم">${ic('chart')} ساعات اليوم</button></div>
+   <div class="hint top-h">${mode==='all'?`أي تعديل هنا يتكرر تلقائياً على كل أيام ${wd} في الشهر.`:'التعديل يخص هذا التاريخ فقط.'} · مجموع التقسيمات: <b style="color:${tot===1440?'var(--p)':'#b45309'}">${fH(tot)}</b>${tot===1440?'':' (غير مكتمل ٢٤ ساعة)'}</div>`;
   const sup=shiftSupOf(P,k),supOpts=byName(S.nurses.filter(x=>x.cat===rc));
   const supTr=`<tr class="sup-tr"><td colspan="${nc+1}"><b>مشرف الوردية:</b> ${U.pedit?`<select onchange="setDaySup(this.value)"><option value="">— تلقائي (${sup?esc(sup.name):'غير محدد'}) —</option>${supOpts.map(x=>`<option value="${x.id}" ${L.sup===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${sup?`<span class="lnk-n" style="font-weight:700;color:var(--pd)" onclick="goToRecord('${sup.id}',event)">${esc(sup.name)}</span>${sup.mobile?` · <b dir="ltr">${esc(sup.mobile)}</b>`:''}`:'<span style="color:var(--mu)">غير محدد</span>'}</td></tr>`;
-  const tbl=L.depts.length?`<div class="xs"><table class="dt" style="min-width:${150+nc*118}px"><thead><tr><th class="f">القسم / الموضع</th>${L.divs.map(d=>`<th>${dLab(d)}<br><small>${fH(dMin(d))}</small></th>`).join('')}</tr></thead><tbody>`+supTr+
+  const tbl=L.depts.length?`<div class="xs" onscroll="this.parentElement.classList.toggle('scrl',this.scrollTop>20)"><table class="dt" style="min-width:${150+nc*118}px"><thead><tr><th class="f">القسم / الموضع</th>${L.divs.map(d=>`<th>${dLab(d)}<br><small>${fH(dMin(d))}</small></th>`).join('')}</tr></thead><tbody>`+supTr+
     L.depts.map(dep=>`<tr class="band"><td colspan="${nc+1}"><div class="bd"><span>${esc(dep.name)}</span><span class="bt edt"><button class="ib sm" title="إضافة موضع" onclick="addRow('${dep.id}')">${ic('plus')}</button><button class="ib sm" title="تغيير الاسم" onclick="renDept('${dep.id}')">${ic('edit')}</button><button class="ib sm dng" title="حذف القسم" onclick="delDept('${dep.id}')">${ic('trash')}</button></span></div></td></tr>`+
      dep.rows.map((r,i)=>`<tr><td class="sl">موضع ${ar(i+1)} <button class="rx edt" title="حذف الموضع" onclick="delRow('${dep.id}','${r.id}')">${ic('x')}</button></td>`+L.divs.map(d=>{
        const v=r.c[d.id]||'',bad=v&&occ[d.id+'|'+v]>1,lv=v?onLeave(P,v,k):null;
@@ -2148,7 +2159,8 @@ function dayTab(P){
        return `<td class="${cls}">${cellInner}${lv?`<div class="sn">${snTxt}</div>`:''}</td>`}).join('')+'</tr>').join('')).join('')+'</tbody></table></div>'
     :`<div class="emp">لا توجد أقسام في جدول هذا اليوم.<br><br><button class="ib pri edt" onclick="deptNew()">${ic('plus')} إضافة قسم</button> <button class="ib edt" onclick="addAllDepts()">إضافة أقسام المشفى</button></div>`;
   const R=stats(P),ch=[...new Set([...ros,...Object.keys(R)])].filter(i=>exists(i)&&R[i]&&R[i].daily[k]).map(i=>`<span class="chip lnk-n" onclick="goToRecord('${i}',event)">${esc(nameOf(i))}: <b>${fH(R[i].daily[k])}</b></span>`).join('');
-  return bar+tbl+`<div class="hint" style="padding:10px 14px"><b>ساعات العمل في هذا اليوم:</b> ${ch||'—'}</div>`;
+  const hrsBox=U.showDayHrs?`<div class="hint" style="padding:8px 14px;border-top:1px solid rgba(7,144,172,.14);background:rgba(255,255,255,.75)"><b>ساعات العمل في هذا اليوم:</b> ${ch||'—'}</div>`:'';
+  return `<div class="day-wrap">${bar}${tbl}${hrsBox}</div>`;
 }
 function sumTab(P){
   const R=stats(P),rc=recCat(P),ids=new Set(Object.keys(R));
