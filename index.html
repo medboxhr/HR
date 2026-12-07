@@ -480,7 +480,7 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
 
   <!-- 2) لوحة العرض الرئيسية -->
   <main class="glass">
-    <div class="mh" id="mh"><div class="tabs" id="tabs"></div></div>
+    <div class="mh" id="mh"><button class="ib sq off" id="bTm" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="tabs" id="tabs"></div></div>
     <div id="body"></div>
   </main>
 </div>
@@ -1549,17 +1549,10 @@ function goToRecord(id,e){
   if(mob())U.hide=true;
   render();
 }
-function togSide(){const b=document.getElementById('bT'),r1=b.getBoundingClientRect();U.hide=!U.hide;renderSide();
-  const r2=b.getBoundingClientRect(),dx=r1.left-r2.left,dy=r1.top-r2.top;
-  if(dx||dy){b.style.transition='none';b.style.transform=`translate(${dx}px,${dy}px)`;b.getBoundingClientRect();b.style.transition='transform .4s cubic-bezier(.4,0,.2,1)';b.style.transform=''}}
+function togSide(){U.hide=!U.hide;render()}
 function placeT(){
-  const t=document.getElementById('bT');if(!t)return;
-  const inPv=U.view==='programs'&&!!U.pv;
-  let target=document.getElementById('sh');
-  if(U.hide){
-    target=inPv?(document.querySelector('#pbh .pbh-top')||document.getElementById('pbh')||document.getElementById('mh')):document.getElementById('mh');
-  }
-  if(target&&t.parentNode!==target)target.prepend(t);
+  const bm=document.getElementById('bTm');
+  if(bm)bm.classList.toggle('off',!U.hide);
 }
 function togSearch(){const sx=document.getElementById('sx'),i=document.getElementById('q'),o=sx.classList.toggle('open');if(o)setTimeout(()=>i.focus(),50);else{i.value='';U.q='';renderSide()}}
 function togSort(e){e.stopPropagation();document.getElementById('scnm').classList.remove('on');const m=document.getElementById('sm');m.innerHTML=SORTS.map(x=>`<button class="${U.sort===x[0]?'on':''}" onclick="U.sort='${x[0]}';renderSide()">${x[1]}</button>`).join('');m.classList.toggle('on')}
@@ -2015,7 +2008,7 @@ function progGrid(p){
   const nm=PROGS.find(c=>c[0]===p.cat)[1],T=[['weeks','الأسابيع'],['day','جدول اليوم'],['sum','ملخص الشهر والإجازات']];
   const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة جدول المناوبين</button>`:
     U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:'';
-  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
+  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
 }
@@ -2401,12 +2394,7 @@ function sumTab(P){
      return `<div class="pg" style="cursor:default"><span><b>${esc(nameOf(l.emp))}</b><br>${lvName(l.type)}${ct} · ${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${l.sub?'<br>البديل: '+esc(nameOf(l.sub)):''}</span><button class="ib sm edt" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button><button class="ib sm dng edt" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button></div>`}).join('')}</div>`:'<div class="emp" style="padding:20px">لا توجد إجازات مسجلة في هذا الشهر.</div>');
 }
 
-function parkT(){
-  const t=document.getElementById('bT'),bd=document.getElementById('body'),sh=document.getElementById('sh');
-  if(t&&bd&&sh&&bd.contains(t))sh.prepend(t);
-}
 function render(){
-  parkT();
   const v=U.view,tb=document.getElementById('tabs');
   const fs=document.getElementById('facSub');if(fs)fs.textContent=S.facilityName||'';
   const bL=document.getElementById('bL'),cu=curUser();
