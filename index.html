@@ -373,6 +373,12 @@ tr.ps-sup-tr td{background:#f0f9ff;text-align:right;padding:6px 10px;font-size:1
 .lv-rep-b{background:rgba(255,255,255,.8);border:1px solid rgba(7,144,172,.15);border-radius:10px;padding:8px 10px;text-align:center}
 .lv-rep-b small{display:block;font-size:11px;color:var(--mu);font-weight:600}
 .lv-rep-b b{font-size:17px;color:var(--pd)}
+.aud-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:rgba(255,255,255,.55);border-bottom:1px solid rgba(7,144,172,.14);align-items:center}
+.aud-bar select,.aud-bar input{padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font:inherit;font-size:12px;background:#fff}
+.aud-it{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(7,144,172,.1);font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.72)}
+.aud-it:last-child{border-bottom:0}
+.aud-meta{font-size:11px;color:var(--mu);white-space:nowrap;text-align:left}
+#bT{flex-shrink:0}
 @media(max-width:800px){
   #pbh{flex-direction:column;align-items:stretch;padding:8px 10px}
   .pbh-top{width:100%}
@@ -533,6 +539,7 @@ const ROLES=[
   ['director','رئيس المشفى',mkP(0,P_ALL,P_ALL,P_ALL,P_ALL,P_NO)],
   ['head_nurse','رئيس التمريض',mkP(0,P_ALL,P_AE,P_AE,P_AE,P_NO)],
   ['supervisor','مشرف',mkP(0,P_AE,P_NO,P_AE,P_AE,P_NO)],
+  ['shift_sup','مشرف وردية',mkP(0,P_AE,P_NO,P_AE,P_AE,P_NO)],
   ['employee','موظف',mkP(0,P_NO,P_NO,P_NO,P_NO,P_NO)]
 ];
 const PERMS=[['add','إضافة'],['edit','تعديل'],['del','حذف']];
@@ -570,7 +577,7 @@ const FB_KEY='hr_fb_cfg_v1',AUTH_KEY='hr_auth_v1';
 const FB_DEF={url:'https://medbox-hr-default-rtdb.firebaseio.com',apiKey:'AIzaSyCeLd-Ki9EaLjADkG7YlTyQY0Bxp-RYHWg',path:'hospital_hr'};
 let FB={url:FB_DEF.url,apiKey:FB_DEF.apiKey,token:'',refreshToken:'',email:'',path:FB_DEF.path,connected:false,lastSync:null};
 try{const fc=JSON.parse(localStorage.getItem(FB_KEY));if(fc){Object.assign(FB,fc);if(!FB.url)FB.url=FB_DEF.url;if(!FB.apiKey)FB.apiKey=FB_DEF.apiKey;if(!FB.path)FB.path=FB_DEF.path}}catch(e){}
-let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth(),showDayHrs:false,pshift:'shift',py2:now.getFullYear(),pm2:now.getMonth(),ppid:''};
+let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth(),showDayHrs:false,pshift:'shift',py2:now.getFullYear(),pm2:now.getMonth(),ppid:'',audAct:'all',audMod:'all',audUser:'all',audSort:'new',audQ:''};
 try{const au=localStorage.getItem(AUTH_KEY);if(au){const f=S.users&&S.users.find(x=>x.id===au);if(f)U.user=f.id}}catch(e){}
 
 function mv(k){U.m+=k;if(U.m>11){U.m=0;U.y++}if(U.m<0){U.m=11;U.y--}render()}
@@ -586,9 +593,10 @@ const norm=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.
 const dg=s=>norm(s).replace(/[\s\-+]/g,'');
 function mig(){S.shiftTypes=S.shiftTypes||[...DEF_SHIFTS];DEF_SHIFTS.forEach(t=>{if(!S.shiftTypes.includes(t))S.shiftTypes.push(t)});S.programs=S.programs||[];S.progSeq=S.progSeq||{};
   S.programs.filter(p=>!p.no).sort((a,b)=>a.ts-b.ts).forEach(p=>{p.no=(S.progSeq[p.cat]=(S.progSeq[p.cat]||0)+1);p.status=p.status||'proposed'});
+  S.auditLog=S.auditLog||[];
   S.leaveCfg=S.leaveCfg||{maxPaid:15,maxUnpaid:10};
-  if(S.leaveCfg.maxPaid==null)S.leaveCfg.maxPaid=15;
-  if(S.leaveCfg.maxUnpaid==null)S.leaveCfg.maxUnpaid=10;
+  const defCaps={maxPaid:15,maxUnpaid:10,maxPaidSub:15,maxUnpaidSub:10,maxAbsence:5,maxDelay:12,maxMat1:120,maxMat2:90,maxMat3:75,maxMatExt:30};
+  Object.entries(defCaps).forEach(([k,v])=>{if(S.leaveCfg[k]==null)S.leaveCfg[k]=v});
   S.leaves=S.leaves||[];
   const seenLv=new Set(S.leaves.map(l=>l.id));
   const normL=L=>{if(!L||typeof L!=='object')return;L.divs=Array.isArray(L.divs)&&L.divs.length?L.divs:defDivs();L.depts=Array.isArray(L.depts)?L.depts:[];L.depts.forEach(d=>{d.rows=Array.isArray(d.rows)?d.rows:[];d.rows.forEach(r=>{r.c=r.c||{}})})};
@@ -645,10 +653,34 @@ function guard(mod,act,msg){
   return false;
 }
 function isEmpOnly(){const u=curUser();return !!(u&&u.role==='employee'&&!u.perms.full)}
+function canDay(wd){
+  const u=curUser();
+  if(!u)return false;
+  if(u.perms&&u.perms.full)return true;
+  if(!u.allowedDays||u.allowedDays==='all'||(Array.isArray(u.allowedDays)&&!u.allowedDays.length))return true;
+  return Array.isArray(u.allowedDays)?u.allowedDays.includes(wd):true;
+}
+function guardDay(wd){
+  if(canDay(wd))return true;
+  toast(`ليس لديك صلاحية التعديل على يوم ${wd}`);
+  return false;
+}
+function logAudit(action,mod,details){
+  const u=curUser(),d=new Date();
+  S.auditLog=S.auditLog||[];
+  S.auditLog.unshift({
+    id:uid(),ts:d.getTime(),
+    dateKey:dk(d),dayName:dayName(d),
+    timeStr:ar(`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`),
+    userId:u?u.id:'',userName:u?u.name:'النظام',userRole:u?roleName(u.role):'نظام',
+    action,mod,details
+  });
+  if(S.auditLog.length>500)S.auditLog.length=500;
+}
 function pushNotif(text,target,kind){
   const u=curUser();
   S.notifs=S.notifs||[];
-  S.notifs.unshift({id:uid(),ts:Date.now(),by:u?u.id:'',byName:u?u.name:'النظام',text,target:target||'admins',kind:kind||'info',readBy:u?[u.id]:[]});
+  S.notifs.unshift({id:uid(),ts:Date.now(),by:u?u.id:'',byName:u?u.name:'النظام',text,target:target||'all',kind:kind||'info',readBy:u?[u.id]:[]});
   if(S.notifs.length>80)S.notifs.length=80;
 }
 function myNotifs(){
@@ -920,6 +952,7 @@ function doLogin(){
   if(!u){er.textContent='اسم المستخدم أو كلمة السر غير صحيحة';return}
   U.user=u.id;
   try{localStorage.setItem(AUTH_KEY,u.id)}catch(e){}
+  logAudit('login','auth',`تسجيل دخول المستخدم «${u.name}» (${roleName(u.role)})`);
   verifyMyPermsFromFirebase().then(()=>render());
   closeM();render();
   toast(`مرحباً ${u.name} (${roleName(u.role)})`);
@@ -942,7 +975,7 @@ function usersSettingsHtml(){
       ${u?`<div class="fb-st ok">${ic('user')} مسجّل الدخول حالياً: <b>${esc(u.name)}</b> (${roleName(u.role)}) <span style="flex:1"></span><button class="ib sm" onclick="openAuthModal(2)">تبديل الحساب</button><button class="ib sm dng" onclick="doLogout()">خروج</button></div>`:''}
       ${list.map(x=>{
         const pms=x.perms&&x.perms.full?'<em class="bdg ok">التحكم الكلي</em>':PMODS.map(m=>{const ps=PERMS.filter(p=>x.perms&&x.perms[m[0]]&&x.perms[m[0]][p[0]]).map(p=>p[1]);return ps.length?`<em class="bdg">${m[1]}: ${ps.join('، ')}</em>`:''}).filter(Boolean).join('')||'<em class="bdg">عرض فقط</em>';
-        return `<div class="u-card"><div class="u-in"><b>${esc(x.name)}</b> <em class="bdg">${roleName(x.role)}</em>${x.cat?` <em class="bdg">${catName(x.cat)}</em>`:''}${u&&u.id===x.id?' <em class="bdg ok">نشط</em>':''}<div style="font-size:12px;color:var(--mu)">اسم المستخدم: <b dir="ltr">@${esc(x.username)}</b></div><div class="u-perms">${pms}</div></div>
+        return `<div class="u-card"><div class="u-in"><b>${esc(x.name)}</b> <em class="bdg">${roleName(x.role)}</em>${x.cat?` <em class="bdg">${catName(x.cat)}</em>`:''}${Array.isArray(x.allowedDays)&&x.allowedDays.length?` <em class="bdg warn">أيام: ${x.allowedDays.join('، ')}</em>`:''}${u&&u.id===x.id?' <em class="bdg ok">نشط</em>':''}<div style="font-size:12px;color:var(--mu)">اسم المستخدم: <b dir="ltr">@${esc(x.username)}</b></div><div class="u-perms">${pms}</div></div>
           ${can('usr','edit')?`<button class="ib sm" title="تعديل" onclick="userForm('${x.id}')">${ic('edit')} تعديل</button>`:''}
           ${can('usr','del')?`<button class="ib sm dng" title="حذف" onclick="delUser('${x.id}')">${ic('trash')}</button>`:''}</div>`;
       }).join('')}
@@ -962,7 +995,7 @@ function saveFacilityName(){
   if(!can('full')&&!can('usr','edit'))return toast('ليس لديك صلاحية تعديل اسم المنشأة');
   const nm=gv('fac_inp').trim();
   S.facilityName=nm;
-  pushNotif(nm?`تحديث اسم المنشأة الطبية إلى «${nm}»`:'إزالة اسم المنشأة الطبية','admins','info');
+  pushNotif(nm?`تحديث اسم المنشأة الطبية إلى «${nm}»`:'إزالة اسم المنشأة الطبية','all','info');logAudit('config','settings',nm?`تحديث اسم المنشأة الطبية إلى «${nm}»`:'إزالة اسم المنشأة الطبية');
   save();render();toast(nm?'تم حفظ اسم المنشأة الطبية':'تم مسح اسم المنشأة الطبية');
 }
 function clearFacilityName(){
@@ -989,6 +1022,59 @@ function changeMyPass(){
   if(n!==c){er.textContent='كلمتا السر الجديدتان غير متطابقتين';return}
   u.pass=n;pushNotif(`قام ${u.name} بتغيير كلمة السر الخاصة به`,'admins','info');
   save();render();toast('تم تغيير كلمة السر بنجاح');
+}
+const AUD_ACT={'add':'إضافة وإنشاء','edit':'تعديل','del':'حذف','approve':'موافقة','reject':'رفض','login':'دخول','config':'إعدادات'};
+const AUD_MOD={'prog':'البرامج الشهرية','emp':'نظام الموظفين','lv':'نظام الإجازات','req':'نظام الطلبات','usr':'إدارة المستخدمين','settings':'الإعدادات','auth':'الدخول'};
+function auditSettingsHtml(){
+  const all=[...(S.auditLog||[])];
+  const users=[...new Set(all.map(x=>x.userName).filter(Boolean))];
+  const q=norm(U.audQ||'');
+  let list=all.filter(x=>{
+    if(U.audAct!=='all'&&x.action!==U.audAct)return false;
+    if(U.audMod!=='all'&&x.mod!==U.audMod)return false;
+    if(U.audUser!=='all'&&x.userName!==U.audUser)return false;
+    if(q&&!norm(x.details+' '+x.userName+' '+x.dateKey+' '+x.dayName).includes(q))return false;
+    return true;
+  });
+  if(U.audSort==='old')list.sort((a,b)=>a.ts-b.ts);
+  else if(U.audSort==='user')list.sort((a,b)=>(a.userName||'').localeCompare(b.userName||'','ar')||b.ts-a.ts);
+  else if(U.audSort==='act')list.sort((a,b)=>(a.action||'').localeCompare(b.action||'')||b.ts-a.ts);
+  else list.sort((a,b)=>b.ts-a.ts);
+
+  const actBadge=a=>a==='del'||a==='reject'?'dng':a==='add'||a==='approve'?'ok':'warn';
+  return `<div class="blk"><div class="bh">${ic('shield')} نظام التدقيق (سجل غير قابل للتعديل أو الحذف — ${ar(list.length)})<span style="flex:1"></span><button class="ib sm" onclick="doPrint()">${ic('print')} طباعة التقرير</button></div>
+    <div class="aud-bar">
+      <select onchange="U.audSort=this.value;render()">
+        <option value="new" ${U.audSort==='new'?'selected':''}>فرز: التاريخ (الأحدث)</option>
+        <option value="old" ${U.audSort==='old'?'selected':''}>فرز: التاريخ (الأقدم)</option>
+        <option value="user" ${U.audSort==='user'?'selected':''}>فرز: اسم المستخدم</option>
+        <option value="act" ${U.audSort==='act'?'selected':''}>فرز: نوع العملية</option>
+      </select>
+      <select onchange="U.audAct=this.value;render()">
+        <option value="all" ${U.audAct==='all'?'selected':''}>كل العمليات</option>
+        <option value="add" ${U.audAct==='add'?'selected':''}>إضافة وإنشاء</option>
+        <option value="edit" ${U.audAct==='edit'?'selected':''}>تعديل</option>
+        <option value="del" ${U.audAct==='del'?'selected':''}>حذف</option>
+        <option value="approve" ${U.audAct==='approve'?'selected':''}>موافقة</option>
+        <option value="reject" ${U.audAct==='reject'?'selected':''}>رفض</option>
+        <option value="config" ${U.audAct==='config'?'selected':''}>إعدادات</option>
+        <option value="login" ${U.audAct==='login'?'selected':''}>تسجيل دخول</option>
+      </select>
+      <select onchange="U.audMod=this.value;render()">
+        <option value="all" ${U.audMod==='all'?'selected':''}>كل الأنظمة</option>
+        ${Object.entries(AUD_MOD).map(([k,v])=>`<option value="${k}" ${U.audMod===k?'selected':''}>${v}</option>`).join('')}
+      </select>
+      <select onchange="U.audUser=this.value;render()">
+        <option value="all" ${U.audUser==='all'?'selected':''}>كل المستخدمين</option>
+        ${users.map(u=>`<option value="${esc(u)}" ${U.audUser===u?'selected':''}>${esc(u)}</option>`).join('')}
+      </select>
+      <input placeholder="بحث في السجل…" value="${esc(U.audQ||'')}" oninput="U.audQ=this.value;render()" style="flex:1;min-width:130px">
+    </div>
+    <div style="max-height:62vh;overflow:auto">${list.length?list.map(x=>`<div class="aud-it">
+      <div style="flex:1;min-width:0"><em class="bdg ${actBadge(x.action)}">${AUD_ACT[x.action]||x.action}</em> <em class="bdg">${AUD_MOD[x.mod]||x.mod}</em> <b>${esc(x.userName)}</b> <small style="color:var(--mu)">(${esc(x.userRole||'')})</small><div style="margin-top:3px">${esc(x.details)}</div></div>
+      <div class="aud-meta">${esc(x.dayName||'')} · ${x.dateKey?fmt(x.dateKey):''}<br>${esc(x.timeStr||'')}</div>
+    </div>`).join(''):'<div class="emp" style="padding:30px 10px">لا توجد سجلات مطابقة.</div>'}</div>
+  </div>`;
 }
 function fbSettingsHtml(){
   return `<div class="blk"><div class="bh">${ic('db')} قاعدة بيانات Firebase<span style="flex:1"></span>${can('full')?`<button class="ib pri sm" onclick="openFbConfigModal()">${ic('gear')} إعداد الربط</button>`:''}</div>
@@ -1017,6 +1103,16 @@ function userForm(id){
     <div><label>كلمة السر ${ex?'(اتركها فارغة للإبقاء)':'<i>*</i>'}</label><input id="u_pw" type="password" dir="ltr" placeholder="••••"></div>
     <div><label>الدور الوظيفي <i>*</i></label><select id="u_role" onchange="onRoleChange(this.value)">${ROLES.map(x=>`<option value="${x[0]}" ${x[0]===r?'selected':''}>${x[1]}</option>`).join('')}</select></div>
     <div><label>الكادر / الصفة (للخصوصية)</label><select id="u_cat"><option value="">الكل</option>${CATS.map(c=>`<option value="${c[0]}" ${(ex&&ex.cat===c[0])?'selected':''}>${c[1]}</option>`).join('')}</select></div>
+    <div class="w" id="u_sup_box" style="display:${(r==='shift_sup'||r==='supervisor')?'block':'none'};background:#f0f9ff;border:1px solid rgba(7,144,172,.25);border-radius:10px;padding:8px 10px;margin-top:6px">
+      <b style="font-size:12.5px;color:var(--pd)">صلاحيات مشرف الوردية:</b>
+      <div style="font-size:11.5px;color:var(--mu);margin-top:2px">يمكنه متابعة وتعديل الجداول اليومية والإجازات ضمن أيام الأسبوع المحددة أدناه.</div>
+    </div>
+    <div class="w"><label>صلاحيات أيام الأسبوع (التعديل/الحذف/الإضافة في جدول اليوم)</label>
+      <label class="ck"><input type="checkbox" id="u_all_days" ${(!ex||!ex.allowedDays||ex.allowedDays==='all'||(Array.isArray(ex.allowedDays)&&!ex.allowedDays.length))?'checked':''} onchange="document.getElementById('u_wd_box').style.display=this.checked?'none':'flex'"> كل أيام الأسبوع</label>
+      <div id="u_wd_box" class="mdays" style="display:${(!ex||!ex.allowedDays||ex.allowedDays==='all'||(Array.isArray(ex.allowedDays)&&!ex.allowedDays.length))?'none':'flex'}">
+        ${DAYS.map(d=>`<label><input type="checkbox" class="u_wd_chk" value="${d[0]}" ${(ex&&Array.isArray(ex.allowedDays)&&ex.allowedDays.includes(d[0]))?'checked':''}> ${d[0]}</label>`).join('')}
+      </div>
+    </div>
     <div class="w"><label>الصلاحيات حسب النظام</label>
       <label class="ck" style="margin-bottom:6px"><input type="checkbox" id="p_full" ${pm.full?'checked':''} onchange="onFullPerm(this.checked)"> <b>التحكم الكلي بالبرنامج (جميع الصلاحيات)</b></label>
       <table class="pm-tbl"><thead><tr><th>النظام</th><th>إضافة</th><th>تعديل</th><th>حذف</th></tr></thead><tbody>
@@ -1028,6 +1124,7 @@ function userForm(id){
   ov.querySelector('.md').classList.add('wide');
 }
 function onRoleChange(r){
+  const sb=document.getElementById('u_sup_box');if(sb)sb.style.display=(r==='shift_sup'||r==='supervisor')?'block':'none';
   const def=(ROLES.find(x=>x[0]===r)||ROLES[4])[2];
   const pf=document.getElementById('p_full');if(pf)pf.checked=!!def.full;
   PMODS.forEach(m=>PERMS.forEach(p=>{const el=document.getElementById(`pm_${m[0]}_${p[0]}`);if(el)el.checked=!!(def.full||(def[m[0]]&&def[m[0]][p[0]]))}));
@@ -1044,13 +1141,18 @@ function userSave(id){
   const full=document.getElementById('p_full').checked;
   const perms={full};
   PMODS.forEach(m=>{perms[m[0]]={};PERMS.forEach(p=>{perms[m[0]][p[0]]=full||document.getElementById(`pm_${m[0]}_${p[0]}`).checked})});
+  const allDays=document.getElementById('u_all_days')?.checked;
+  const allowedDays=allDays?'all':[...document.querySelectorAll('.u_wd_chk:checked')].map(x=>x.value);
+  if(!allDays&&!allowedDays.length){er.textContent='اختر يوماً واحداً على الأقل أو فعّل «كل أيام الأسبوع»';return}
   if(id){
     const u=S.users.find(x=>x.id===id);
-    u.name=nm;u.username=un;u.role=rl;u.cat=ct;u.perms=perms;if(pw)u.pass=pw;
+    u.name=nm;u.username=un;u.role=rl;u.cat=ct;u.perms=perms;u.allowedDays=allowedDays;if(pw)u.pass=pw;
     pushNotif(`تعديل حساب المستخدم «${nm}» (${roleName(rl)})`,'admins','info');
+    logAudit('edit','usr',`تعديل حساب المستخدم «${nm}» (@${un}) — الدور: ${roleName(rl)}`);
   }else{
-    S.users.push({id:uid(),name:nm,username:un,pass:pw,role:rl,cat:ct,perms,ts:Date.now()});
+    S.users.push({id:uid(),name:nm,username:un,pass:pw,role:rl,cat:ct,perms,allowedDays,ts:Date.now()});
     pushNotif(`إضافة مستخدم جديد «${nm}» (${roleName(rl)})`,'admins','info');
+    logAudit('add','usr',`إضافة مستخدم جديد «${nm}» (@${un}) — الدور: ${roleName(rl)}`);
   }
   save();closeM();render();toast(id?'تم تحديث حساب المستخدم':'تمت إضافة المستخدم بنجاح');
 }
@@ -1129,6 +1231,7 @@ function reqSave(){
   const empName=emp?emp.name:u.name;
   const req={id:uid(),empId:empId||'',userId:u.id,empName,cat:emp?emp.cat:(u.cat||''),type:t,from:f,to,sub:sb,earlyTime:tmv,reason:rs,status:'pending',ts:Date.now()};
   S.requests.unshift(req);
+  logAudit('add','req',`تقديم ${reqTypeName(t)} من «${empName}» بتاريخ ${fmt(f)}`);
   pushNotif(`طلب جديد (${reqTypeName(t)}) من ${empName} بتاريخ ${fmt(f)} — بانتظار موافقة مدير البرنامج`,'admins','info');
   save();closeM();render();toast('تم إرسال الطلب إلى مدير البرنامج للموافقة');
 }
@@ -1143,7 +1246,8 @@ function approveReq(id){
   }
   const tgtUser=r.userId||(S.users.find(x=>x.empId&&x.empId===r.empId)||{}).id;
   if(tgtUser)pushNotif(`تمت الموافقة على طلبك (${reqTypeName(r.type)} بتاريخ ${fmt(r.from)})${['paid','unpaid','paidsub','unpaidsub'].includes(r.type)?' وتم تسجيله في قائمة الإجازات':''}`,tgtUser,'ok');
-  pushNotif(`تمت الموافقة على طلب ${r.empName} (${reqTypeName(r.type)})`,'admins','ok');
+  logAudit('approve','req',`الموافقة على طلب «${r.empName}» (${reqTypeName(r.type)})`);
+  pushNotif(`تمت الموافقة على طلب ${r.empName} (${reqTypeName(r.type)})`,'all','ok');
   save();render();toast('تمت الموافقة على الطلب وإرسال إشعار للعنصر');
 }
 function rejectReq(id){
@@ -1157,7 +1261,8 @@ function doRejectReq(id){
   r.status='rejected';r.decidedBy=u?u.name:'المدير';r.decidedAt=Date.now();r.adminNote=note;
   const tgtUser=r.userId||(S.users.find(x=>x.empId&&x.empId===r.empId)||{}).id;
   if(tgtUser)pushNotif(`تم رفض طلبك (${reqTypeName(r.type)} بتاريخ ${fmt(r.from)})${note?' — السبب: '+note:''}`,tgtUser,'dng');
-  pushNotif(`تم رفض طلب ${r.empName} (${reqTypeName(r.type)})`,'admins','dng');
+  logAudit('reject','req',`رفض طلب «${r.empName}» (${reqTypeName(r.type)})`);
+  pushNotif(`تم رفض طلب ${r.empName} (${reqTypeName(r.type)})`,'all','dng');
   save();closeM();render();toast('تم رفض الطلب وإشعار العنصر');
 }
 function delReq(id){
@@ -1450,8 +1555,11 @@ function togSide(){const b=document.getElementById('bT'),r1=b.getBoundingClientR
 function placeT(){
   const t=document.getElementById('bT');if(!t)return;
   const inPv=U.view==='programs'&&!!U.pv;
-  const h=(U.hide&&inPv&&document.querySelector('#pbh .pbh-top'))||document.getElementById(U.hide?(inPv?'pbh':'mh'):'sh')||document.getElementById(U.hide?'mh':'sh');
-  if(h&&t.parentNode!==h)h.prepend(t);
+  let target=document.getElementById('sh');
+  if(U.hide){
+    target=inPv?(document.querySelector('#pbh .pbh-top')||document.getElementById('pbh')||document.getElementById('mh')):document.getElementById('mh');
+  }
+  if(target&&t.parentNode!==target)target.prepend(t);
 }
 function togSearch(){const sx=document.getElementById('sx'),i=document.getElementById('q'),o=sx.classList.toggle('open');if(o)setTimeout(()=>i.focus(),50);else{i.value='';U.q='';renderSide()}}
 function togSort(e){e.stopPropagation();document.getElementById('scnm').classList.remove('on');const m=document.getElementById('sm');m.innerHTML=SORTS.map(x=>`<button class="${U.sort===x[0]?'on':''}" onclick="U.sort='${x[0]}';renderSide()">${x[1]}</button>`).join('');m.classList.toggle('on')}
@@ -1475,6 +1583,7 @@ function renderSide(){
     el.innerHTML=it('hosp','اسم المنشأة الطبية',"U.stab='facility';U.about=false;if(mob())U.hide=true;render()",U.stab==='facility')+
       it('key','تغيير كلمة السر',"U.stab='pass';U.about=false;if(mob())U.hide=true;render()",U.stab==='pass')+
       it('shield','حسابات المستخدمين والصلاحيات',"U.stab='users';U.about=false;if(mob())U.hide=true;render()",U.stab==='users')+
+      it('req','نظام التدقيق',"U.stab='audit';U.about=false;if(mob())U.hide=true;render()",U.stab==='audit')+
       it('db','قاعدة بيانات Firebase',"U.stab='firebase';U.about=false;if(mob())U.hide=true;render()",U.stab==='firebase')+
       '<div style="border-top:1px solid rgba(255,255,255,.7);margin:4px 0"></div>'+
       it('down','حفظ','exp()')+it('print','طباعة','doPrint()')+it('up','استيراد',"if(guard('full','استيراد قاعدة البيانات يتطلب صلاحية التحكم الكلي'))document.getElementById('imp').click()")+
@@ -1686,7 +1795,7 @@ function saveProg(){
   const st=gv('pn_st'),base=st==='modified'?S.programs.find(x=>x.id===gv('pn_base')):null;
   const no=(S.progSeq[U.pc]||0)+1;S.progSeq[U.pc]=no;
   const p={id:uid(),cat:U.pc,y:U.py,m:U.pm,no,status:st,base:base?base.id:null,baseNo:base?base.no:null,ts:Date.now(),wd:base?cl(base.wd):genWd(U.pc),tpl:base?cl(base.tpl):{},ovr:base?cl(base.ovr):{},leaves:base?cl(base.leaves):[]};
-  S.programs.push(p);pushNotif(`إنشاء برنامج شهري جديد رقم ${ar(no)} (${MONTHS[U.pm]} ${ar(U.py)})`,'admins','ok');save();closeM();openProg(p.id,1);toast('تم إنشاء البرنامج رقم '+ar(no));
+  S.programs.push(p);pushNotif(`إنشاء برنامج شهري جديد رقم ${ar(no)} (${MONTHS[U.pm]} ${ar(U.py)})`,'all','ok');logAudit('add','prog',`إنشاء برنامج شهري رقم ${ar(no)} (${MONTHS[U.pm]} ${ar(U.py)})`);save();closeM();openProg(p.id,1);toast('تم إنشاء البرنامج رقم '+ar(no));
 }
 let _progSnap=null,_progDirty=false;
 function empProgLine3(P,x,o){
@@ -1716,7 +1825,7 @@ function enterProgEdit(id){
 function saveProgEdits(){
   const p=progOf();if(!p)return;
   _progDirty=false;_progSnap=null;U.pedit=false;
-  pushNotif(`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`,'admins','ok');
+  pushNotif(`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`,'all','ok');logAudit('edit','prog',`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`);
   save();render();toast('تم حفظ تعديلات البرنامج بنجاح');
 }
 function openProg(id,ed){
@@ -1761,10 +1870,10 @@ function shiftSupOf(P,k){
 }
 function setDaySup(id){edit(L=>{L.sup=id||''})}
 function selProg(id){const p=S.programs.find(x=>x.id===id);U.py=p.y;U.pm=p.m;U.pid=id;U.pv=null;render()}
-function delProg(id){if(!guard('prog','del'))return;ask('حذف هذا البرنامج بكل جداوله وإجازاته؟',()=>{S.programs=S.programs.filter(x=>x.id!==id);pushNotif('حذف برنامج دوام شهري','admins','dng');if(U.pv===id)U.pv=null;save();render()})}
+function delProg(id){if(!guard('prog','del'))return;ask('حذف هذا البرنامج بكل جداوله وإجازاته؟',()=>{S.programs=S.programs.filter(x=>x.id!==id);pushNotif('حذف برنامج دوام شهري','all','dng');logAudit('del','prog','حذف برنامج دوام شهري');if(U.pv===id)U.pv=null;save();render()})}
 const curWd=()=>dayName(pdate(U.pday));
-function rmWd(id){if(!U.pedit)return;const P=S.programs.find(x=>x.id===U.pv),w=curWd();P.wd[w]=(P.wd[w]||[]).filter(x=>x!==id);_progDirty=true;render()}
-function addWd(id){if(!id||!U.pedit)return;const P=S.programs.find(x=>x.id===U.pv),w=curWd();(P.wd[w]=P.wd[w]||[]).push(id);_progDirty=true;render()}
+function rmWd(id){if(!U.pedit)return;const w=curWd();if(!guardDay(w))return;const P=S.programs.find(x=>x.id===U.pv);P.wd[w]=(P.wd[w]||[]).filter(x=>x!==id);_progDirty=true;render()}
+function addWd(id){if(!id||!U.pedit)return;const w=curWd();if(!guardDay(w))return;const P=S.programs.find(x=>x.id===U.pv);(P.wd[w]=P.wd[w]||[]).push(id);_progDirty=true;render()}
 function pickDay(k){U.pday=k;U.ptab='day';if(U.owd===dayName(pdate(k)))U.owd=null;if(mob())U.hide=true;render()}
 
 function progHead(){
@@ -1921,18 +2030,28 @@ function progBody(){
 
 /* ===== تقسيمات اليوم والأقسام والحساب والإجازات ===== */
 const LV=[
-  ['paid','إجازة بأجر',0],
-  ['unpaid','إجازة بلا أجر',0],
-  ['paidsub','إجازة بأجر مع تأمين بديل',1],
-  ['unpaidsub','إجازة بلا أجر مع بديل',1],
-  ['absence','غياب',0],
-  ['delay','تأخير',0]
+  ['paid','إجازة بأجر',0,'maxPaid'],
+  ['unpaid','إجازة بلا أجر',0,'maxUnpaid'],
+  ['paidsub','إجازة بأجر مع تأمين بديل',1,'maxPaidSub'],
+  ['unpaidsub','إجازة بلا أجر مع بديل',1,'maxUnpaidSub'],
+  ['mat1','إجازة أمومة (ولد أول)',0,'maxMat1'],
+  ['mat2','إجازة أمومة (ولد ثاني)',0,'maxMat2'],
+  ['mat3','إجازة أمومة (ولد ثالث)',0,'maxMat3'],
+  ['mat_ext','إجازة ملحق أمومة',0,'maxMatExt'],
+  ['absence','غياب',0,'maxAbsence'],
+  ['delay','تأخير',0,'maxDelay']
 ];
 const lvName=t=>(LV.find(x=>x[0]===t)||[0,t])[1];
-const empCaps=id=>{const e=S.nurses.find(x=>x.id===id);return{
-  maxPaid:(e&&e.maxPaid!==''&&e.maxPaid!=null&&!isNaN(+e.maxPaid))?Math.max(0,+e.maxPaid):(+S.leaveCfg.maxPaid||15),
-  maxUnpaid:(e&&e.maxUnpaid!==''&&e.maxUnpaid!=null&&!isNaN(+e.maxUnpaid))?Math.max(0,+e.maxUnpaid):(+S.leaveCfg.maxUnpaid||10)
-}};
+const empCaps=id=>{
+  const e=S.nurses.find(x=>x.id===id),g=S.leaveCfg||{};
+  const pick=(k,def)=>(e&&e[k]!==''&&e[k]!=null&&!isNaN(+e[k]))?Math.max(0,+e[k]):(g[k]!=null?Math.max(0,+g[k]):def);
+  return {
+    maxPaid:pick('maxPaid',15),maxUnpaid:pick('maxUnpaid',10),
+    maxPaidSub:pick('maxPaidSub',15),maxUnpaidSub:pick('maxUnpaidSub',10),
+    maxMat1:pick('maxMat1',120),maxMat2:pick('maxMat2',90),maxMat3:pick('maxMat3',75),maxMatExt:pick('maxMatExt',30),
+    maxAbsence:pick('maxAbsence',5),maxDelay:pick('maxDelay',12)
+  };
+};
 function eachDay(from,to,fn){
   if(!from||!to||to<from)return;
   const d=pdate(from),end=pdate(to);let guard=0;
@@ -1940,10 +2059,10 @@ function eachDay(from,to,fn){
 }
 function evalAnnualLeaves(empId,year){
   const caps=empCaps(empId),yPre=String(year)+'-';
-  const res={empId,year,maxPaid:caps.maxPaid,maxUnpaid:caps.maxUnpaid,usedPaid:0,usedUnpaid:0,usedAbsence:0,usedDelay:0,delayMins:0,convToUnpaid:0,convToAbsence:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,absence:0,delay:0},byDay:{},byLeave:{},alert:false};
+  const res={empId,year,maxPaid:caps.maxPaid,maxUnpaid:caps.maxUnpaid,caps,usedPaid:0,usedUnpaid:0,usedAbsence:0,usedDelay:0,delayMins:0,convToUnpaid:0,convToAbsence:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},byDay:{},byLeave:{},alert:false};
   const lvs=S.leaves.filter(l=>l.emp===empId&&(l.from.startsWith(yPre)||l.to.startsWith(yPre)||(l.from<yPre+'01-01'&&l.to>=yPre+'01-01'))).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:(a.ts||0)-(b.ts||0));
   lvs.forEach(l=>{
-    const bl={totalDays:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
+    const bl={totalDays:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
     res.byLeave[l.id]=bl;
     eachDay(l.from,l.to,k=>{
       if(!k.startsWith(yPre))return;
@@ -1963,6 +2082,13 @@ function evalAnnualLeaves(empId,year){
         res.usedAbsence++;
       }else if(l.type==='delay'){
         res.usedDelay++;res.delayMins+=(+l.mins||0);
+      }else if(['mat1','mat2','mat3','mat_ext'].includes(l.type)){
+        const capKey=l.type==='mat1'?'maxMat1':l.type==='mat2'?'maxMat2':l.type==='mat3'?'maxMat3':'maxMatExt';
+        const cap=caps[capKey]||0;
+        if((res.counts[l.type]||0)>=cap){
+          if(res.usedUnpaid<caps.maxUnpaid){eff='unpaid';res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;conv='to_unpaid'}
+          else{eff='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;conv='to_absence'}
+        }
       }
       res.counts[eff]=(res.counts[eff]||0)+1;
       bl.counts[eff]=(bl.counts[eff]||0)+1;
@@ -1999,7 +2125,7 @@ function safeL(L){if(!L)return {divs:defDivs(),depts:[]};if(!Array.isArray(L.div
 function tplOf(P,wd){P.tpl=P.tpl||{};return safeL(P.tpl[wd]||(P.tpl[wd]={divs:defDivs(),depts:[]}))}
 const Lview=(P,k)=>safeL((P.ovr&&P.ovr[k])||tplOf(P,dayName(pdate(k))));
 const modeOf=(P,k)=>P.ovr[k]?'date':U.scope;
-function edit(fn){if(!U.pedit)return;const P=progOf(),k=U.pday,wd=dayName(pdate(k));let L;
+function edit(fn){if(!U.pedit)return;const P=progOf(),k=U.pday,wd=dayName(pdate(k));if(!guardDay(wd))return;let L;
   if(modeOf(P,k)==='date')L=P.ovr[k]||(P.ovr[k]=cl(tplOf(P,wd)));else L=tplOf(P,wd);
   fn(L,P);_progDirty=true;render()}
 const onLeave=(P,id,k)=>evalAnnualLeaves(id,P?P.y:+k.slice(0,4)).byDay[k]||null;
@@ -2134,8 +2260,8 @@ function leaveSave(editId){
   if(need&&!sb){er.textContent='اختر البديل';return}
   if(need&&sb===e){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
   const id=editId||uid();
-  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,from:f,to:to,sub:sb,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'admins','info')}
-  else{S.leaves.push({id,emp:e,type:t,from:f,to:to,sub:sb,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'admins','info')}
+  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,from:f,to:to,sub:sb,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'all','info');logAudit('edit','lv',`تعديل ${lvName(t)} للعنصر «${nameOf(e)}» (${fmt(f)})`)}
+  else{S.leaves.push({id,emp:e,type:t,from:f,to:to,sub:sb,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'all','info');logAudit('add','lv',`تسجيل ${lvName(t)} للعنصر «${nameOf(e)}» من ${fmt(f)} إلى ${fmt(to)}`)}
   save();closeM();
   const yr=+f.slice(0,4),ev=evalAnnualLeaves(e,yr),bl=ev.byLeave[id];
   render();
@@ -2143,36 +2269,37 @@ function leaveSave(editId){
   else if(bl&&bl.convToUnpaid>0)toast(`ملاحظة: تجاوز الحد بأجر — تم تحويل ${ar(bl.convToUnpaid)} يوم تلقائياً إلى بلا أجر`);
   else toast(editId?'تم تعديل السجل':'تم تسجيل الإجازة بنجاح');
 }
-function delLeave(id){if(!guard('lv','del'))return;ask('حذف هذا السجل؟',()=>{S.leaves=S.leaves.filter(l=>l.id!==id);pushNotif('حذف سجل من نظام الإجازات','admins','dng');S.programs.forEach(p=>p.leaves=(p.leaves||[]).filter(l=>l.id!==id));save();render()})}
+function delLeave(id){if(!guard('lv','del'))return;ask('حذف هذا السجل؟',()=>{S.leaves=S.leaves.filter(l=>l.id!==id);pushNotif('حذف سجل من نظام الإجازات','all','dng');logAudit('del','lv','حذف سجل إجازة/غياب');S.programs.forEach(p=>p.leaves=(p.leaves||[]).filter(l=>l.id!==id));save();render()})}
 function leaveCfgForm(){if(!guard('lv','edit'))return;
-  modal(`<h3>الحدود السنوية الافتراضية للإجازات</h3>
-    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">تُطبَّق تلقائياً على جميع العناصر ما لم يُحدَّد حد خاص للموظف: عند تجاوز حد الإجازات بأجر (ببديل أو بدون بديل) تتحول تلقائياً إلى بلا أجر، وعند تجاوز حد بلا أجر تتحول إلى غياب مع إرسال تنبيه وإشارة بجانب الاسم.</div>
+  const ov=modal(`<h3>الحدود السنوية والقصوى لكل نوع إجازة</h3>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">تُطبَّق هذه الحدود بشكل عام على جميع العناصر مع إمكانية التعديل الفردي لكل موظف: عند تجاوز حد الإجازات بأجر أو الأمومة تتحول تلقائياً إلى بلا أجر، وعند تجاوز حد بلا أجر تتحول إلى غياب مع تنبيه.</div>
     <div class="fg">
-      <div><label>الحد الأقصى السنوي بأجر (أيام)</label><input type="number" id="lc_p" min="0" max="365" value="${S.leaveCfg.maxPaid}"></div>
-      <div><label>الحد الأقصى السنوي بلا أجر (أيام)</label><input type="number" id="lc_u" min="0" max="365" value="${S.leaveCfg.maxUnpaid}"></div>
+      ${LV.map(v=>`<div><label>${v[1]} (${v[0]==='delay'?'مرات':'أيام'})</label><input type="number" id="lc_${v[3]}" min="0" max="365" value="${S.leaveCfg[v[3]]!=null?S.leaveCfg[v[3]]:0}"></div>`).join('')}
     </div>
     <div class="act"><button class="ib pri" onclick="leaveCfgSave()">حفظ الحدود</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
 }
 function leaveCfgSave(){
-  S.leaveCfg.maxPaid=Math.max(0,+gv('lc_p')||0);
-  S.leaveCfg.maxUnpaid=Math.max(0,+gv('lc_u')||0);
+  LV.forEach(v=>{const el=document.getElementById('lc_'+v[3]);if(el)S.leaveCfg[v[3]]=Math.max(0,+el.value||0)});
+  pushNotif('تحديث الحدود السنوية والقصوى للإجازات','all','info');
+  logAudit('config','lv',`تعديل الحدود العامة للإجازات (بأجر: ${ar(S.leaveCfg.maxPaid)}، بلا أجر: ${ar(S.leaveCfg.maxUnpaid)}، أمومة١: ${ar(S.leaveCfg.maxMat1)})`);
   save();closeM();render();toast('تم تحديث الحدود السنوية للإجازات');
 }
 function empLimitForm(empId){if(!guard('lv','edit'))return;
   const e=S.nurses.find(x=>x.id===empId);if(!e)return;
-  modal(`<h3>تخصيص الحدود السنوية — ${esc(e.name)}</h3>
-    <div style="font-size:12px;color:var(--mu);margin-bottom:8px">اترك الحقل فارغاً لاستخدام الحد الافتراضي العام (بأجر: ${ar(S.leaveCfg.maxPaid)} · بلا أجر: ${ar(S.leaveCfg.maxUnpaid)}).</div>
+  const ov=modal(`<h3>تخصيص الحدود السنوية — ${esc(e.name)}</h3>
+    <div style="font-size:12px;color:var(--mu);margin-bottom:8px">اترك الحقل فارغاً لاستخدام الحد العام الافتراضي، أو أدخل قيمة مخصصة لهذا الموظف.</div>
     <div class="fg">
-      <div><label>الحد السنوي بأجر (أيام)</label><input type="number" id="el_p" min="0" max="365" placeholder="${ar(S.leaveCfg.maxPaid)}" value="${e.maxPaid!=null&&e.maxPaid!==''?e.maxPaid:''}"></div>
-      <div><label>الحد السنوي بلا أجر (أيام)</label><input type="number" id="el_u" min="0" max="365" placeholder="${ar(S.leaveCfg.maxUnpaid)}" value="${e.maxUnpaid!=null&&e.maxUnpaid!==''?e.maxUnpaid:''}"></div>
+      ${LV.map(v=>`<div><label>${v[1]} (عام: ${ar(S.leaveCfg[v[3]]||0)})</label><input type="number" id="el_${v[3]}" min="0" max="365" placeholder="${ar(S.leaveCfg[v[3]]||0)}" value="${e[v[3]]!=null&&e[v[3]]!==''?e[v[3]]:''}"></div>`).join('')}
     </div>
     <div class="act"><button class="ib pri" onclick="empLimitSave('${empId}')">حفظ</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
 }
 function empLimitSave(empId){
   const e=S.nurses.find(x=>x.id===empId);if(!e)return;
-  const p=gv('el_p').trim(),u=gv('el_u').trim();
-  e.maxPaid=p===''?'':Math.max(0,+p||0);
-  e.maxUnpaid=u===''?'':Math.max(0,+u||0);
+  LV.forEach(v=>{const el=document.getElementById('el_'+v[3]);if(el){const val=el.value.trim();e[v[3]]=val===''?'':Math.max(0,+val||0)}});
+  pushNotif(`تعديل حدود الإجازات الخاصة لـ ${e.name}`,'all','info');
+  logAudit('edit','lv',`تخصيص حدود الإجازات للعنصر «${e.name}»`);
   save();closeM();render();toast('تم حفظ الحدود الخاصة للعنصر');
 }
 function leavesHead(){
@@ -2300,11 +2427,11 @@ function render(){
   document.getElementById('bP').classList.toggle('pri',v==='programs');
   if(v==='home'){document.getElementById('body').innerHTML=homeHtml();startHomeTick();return}
   stopHomeTick();
-  if(v==='settings'){document.getElementById('body').innerHTML=U.stab==='facility'?facilitySettingsHtml():U.stab==='pass'?passSettingsHtml():U.stab==='users'?usersSettingsHtml():U.stab==='firebase'?fbSettingsHtml():(U.stab==='about'||U.about)?aboutHtml():`<div class="emp">${ic('gear','big')}<br>اختر إجراءً من القائمة الجانبية.</div>`;return}
+  if(v==='settings'){document.getElementById('body').innerHTML=U.stab==='facility'?facilitySettingsHtml():U.stab==='pass'?passSettingsHtml():U.stab==='users'?usersSettingsHtml():U.stab==='audit'?auditSettingsHtml():U.stab==='firebase'?fbSettingsHtml():(U.stab==='about'||U.about)?aboutHtml():`<div class="emp">${ic('gear','big')}<br>اختر إجراءً من القائمة الجانبية.</div>`;return}
   if(v==='records'){document.getElementById('body').innerHTML=profile();return}
   if(v==='leaves'){tb.innerHTML=leavesHead();document.getElementById('body').innerHTML=leavesBody();return}
   if(v==='requests'){tb.innerHTML=reqHead();document.getElementById('body').innerHTML=reqBody();return}
-  if(v==='programs'){tb.innerHTML=inPv?'':progHead();document.getElementById('body').innerHTML=progBody();if(inPv)placeT();return}
+  if(v==='programs'){tb.innerHTML=inPv?'':progHead();document.getElementById('body').innerHTML=progBody();placeT();return}
   tb.innerHTML=DAYS.map((d,i)=>`<button class="tab ${U.tab===i?'on':''}" onclick="U.tab=${i};render()">${d[0]}</button>`).join('')+
     `<button class="tab ${U.tab===-1?'on':''}" onclick="U.tab=-1;render()">ملخص الشهر</button><span class="t">${U.dept==='all'?'كل الأقسام':esc((S.depts.find(d=>d.id===U.dept)||{}).name||'')}</span>`;
   document.getElementById('body').innerHTML=U.tab===-1?summary():blocks();
@@ -2364,7 +2491,7 @@ function deptDel(id){if(!guard('prog','del'))return;ask('حذف القسم وك�
   S.depts=S.depts.filter(d=>d.id!==id);Object.keys(S.sched).forEach(k=>{if(k.split('|')[1]===id)delete S.sched[k]});
   if(U.dept===id)U.dept='all';save();closeM();render()})}
 
-function nd(id){if(!guard('emp','del'))return;const _nm=nameOf(id);ask('حذف هذا الموظف وجميع تعييناته؟',()=>{S.nurses=S.nurses.filter(n=>n.id!==id);pushNotif(`حذف العنصر «${_nm}»`,'admins','dng');if(U.sel===id)U.sel=null;
+function nd(id){if(!guard('emp','del'))return;const _nm=nameOf(id);ask('حذف هذا الموظف وجميع تعييناته؟',()=>{S.nurses=S.nurses.filter(n=>n.id!==id);pushNotif(`حذف العنصر «${_nm}»`,'all','dng');logAudit('del','emp',`حذف الموظف «${_nm}»`);if(U.sel===id)U.sel=null;
   S.leaves=(S.leaves||[]).filter(l=>l.emp!==id&&l.sub!==id);
   S.programs.forEach(p=>{Object.keys(p.wd).forEach(k=>p.wd[k]=p.wd[k].filter(x=>x!==id));p.leaves=(p.leaves||[]).filter(l=>l.emp!==id&&l.sub!==id);
     [...Object.values(p.tpl||{}),...Object.values(p.ovr||{})].forEach(L=>L.depts.forEach(d=>d.rows.forEach(r=>Object.keys(r.c).forEach(k=>{if(r.c[k]===id)delete r.c[k]}))))});
@@ -2468,7 +2595,7 @@ function empSave(id){
         createdUn=un;
       }
     }
-    pushNotif(`تعديل بيانات العنصر «${d.name}»`,'admins','info');
+    pushNotif(`تعديل بيانات العنصر «${d.name}»`,'all','info');logAudit('edit','emp',`تعديل بيانات الموظف «${d.name}»`);
   }else{
     const n={id:uid(),no:++S.seq,ts:Date.now(),...d};S.nurses.push(n);U.sel=n.id;
     const baseUn=(d.enName||'').trim()||('emp'+n.no);
@@ -2476,7 +2603,7 @@ function empSave(id){
     while((S.users||[]).some(x=>x.username.toLowerCase()===un.toLowerCase()))un=baseUn+k++;
     S.users.push({id:uid(),empId:n.id,name:n.name,username:un,pass:un,role:'employee',cat:n.cat,perms:cl(ROLES[4][2]),ts:Date.now()});
     createdUn=un;
-    pushNotif(`إضافة عنصر جديد «${n.name}» وإنشاء حساب دخول (@${un})`,'admins','ok');
+    pushNotif(`إضافة عنصر جديد «${n.name}»`,'all','ok');logAudit('add','emp',`إضافة موظف جديد «${n.name}» وحساب (@${un})`);
   }
   save();closeM();render();
   if(createdUn)toast(`تم إنشاء حساب للموظف — المستخدم وكلمة السر: ${createdUn}`);
@@ -2557,7 +2684,7 @@ function delSelected(){if(!guard('emp','del'))return;
       [...Object.values(p.tpl||{}),...Object.values(p.ovr||{})].forEach(L=>L.depts.forEach(d=>d.rows.forEach(r=>Object.keys(r.c).forEach(k=>{if(rm.has(r.c[k]))delete r.c[k]}))));
     });
     Object.keys(S.sched).forEach(k=>{if(rm.has(S.sched[k]))delete S.sched[k]});
-    pushNotif(`حذف ${ar(ids.length)} عنصر من السجلات`,'admins','dng');
+    pushNotif(`حذف ${ar(ids.length)} عنصر من السجلات`,'all','dng');logAudit('del','emp',`حذف جماعي لـ ${ar(ids.length)} موظف`);
     U.checked=[];U.selMode=false;save();render();toast(`تم حذف ${ar(ids.length)} عنصر`);
   });
 }
