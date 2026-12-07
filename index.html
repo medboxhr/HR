@@ -2401,7 +2401,12 @@ function sumTab(P){
      return `<div class="pg" style="cursor:default"><span><b>${esc(nameOf(l.emp))}</b><br>${lvName(l.type)}${ct} · ${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${l.sub?'<br>البديل: '+esc(nameOf(l.sub)):''}</span><button class="ib sm edt" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button><button class="ib sm dng edt" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button></div>`}).join('')}</div>`:'<div class="emp" style="padding:20px">لا توجد إجازات مسجلة في هذا الشهر.</div>');
 }
 
+function parkT(){
+  const t=document.getElementById('bT'),bd=document.getElementById('body'),sh=document.getElementById('sh');
+  if(t&&bd&&sh&&bd.contains(t))sh.prepend(t);
+}
 function render(){
+  parkT();
   const v=U.view,tb=document.getElementById('tabs');
   const fs=document.getElementById('facSub');if(fs)fs.textContent=S.facilityName||'';
   const bL=document.getElementById('bL'),cu=curUser();
