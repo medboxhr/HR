@@ -1188,7 +1188,7 @@ function reqBody(){
     ${list.length?`<div class="pgl">${list.map(r=>`<div class="lv-card ${r.status==='rejected'?'alrt':''}"><div class="info">
       <b>${esc(r.empName||nameOf(r.empId))}</b> ${stBadge(r.status)}<br>
       <em class="bdg">${reqTypeName(r.type)}</em> · <small style="color:var(--mu)">${fmt(r.from)}${r.to&&r.to!==r.from?' ← '+fmt(r.to):''}${r.earlyTime?' · الساعة '+esc(r.earlyTime):''}</small>
-      ${r.sub?`<br><small>البديل: <b>${esc(nameOf(r.sub))}</b></small>`:''}
+      ${subLabel(r)?`<br><small>البديل: <b>${esc(subLabel(r))}</b></small>`:''}
       ${r.reason?`<br><small style="color:var(--mu)">السبب: ${esc(r.reason)}</small>`:''}
       ${r.decidedBy?`<br><small style="color:var(--mu)">القرار بواسطة: ${esc(r.decidedBy)}${r.adminNote?' — '+esc(r.adminNote):''}</small>`:''}
     </div>
@@ -1209,7 +1209,7 @@ function reqForm(){
     <div><label>من تاريخ <i>*</i></label><input type="date" id="rq_f" value="${dk(now)}"></div>
     <div id="rq_tow"><label>إلى تاريخ</label><input type="date" id="rq_to" value="${dk(now)}"></div>
     <div class="w" id="rq_tmw" style="display:none"><label>وقت الخروج / الانصراف الباكر</label><input type="time" id="rq_tm" value="13:00"></div>
-    <div class="w" id="rq_sw" style="display:none"><label>البديل المقترح <i>*</i></label><select id="rq_s"><option value="">— اختر البديل —</option>${st.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="w" id="rq_sw" style="display:none"><label>البديل المقترح <i>*</i></label><select id="rq_s" onchange="document.getElementById('rq_sx').style.display=this.value==='__ext'?'block':'none'"><option value="">— اختر البديل —</option><option value="__ext">+ كتابة اسم بديل من خارج القائمة…</option>${st.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><input id="rq_sx" placeholder="اكتب اسم البديل…" style="display:none;margin-top:6px"></div>
     <div class="w"><label>السبب / ملاحظات</label><input id="rq_r" placeholder="اكتب سبب الطلب…"></div>
   </div><div class="er" id="rq_err"></div>
   <div class="act"><button class="ib pri" onclick="reqSave()">إرسال الطلب</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
@@ -1223,14 +1223,14 @@ function onReqType(){
   if(tow)tow.style.display=meta[3]?'none':'block';
 }
 function reqSave(){
-  const u=curUser(),empId=gv('rq_e'),t=gv('rq_t'),f=gv('rq_f'),meta=REQ_TYPES.find(x=>x[0]===t),to=meta[3]?f:(gv('rq_to')||f),sb=meta[2]?gv('rq_s'):'',tmv=meta[3]?gv('rq_tm'):'',rs=gv('rq_r').trim(),er=document.getElementById('rq_err');
+  const u=curUser(),empId=gv('rq_e'),t=gv('rq_t'),f=gv('rq_f'),meta=REQ_TYPES.find(x=>x[0]===t),to=meta[3]?f:(gv('rq_to')||f),sbRaw=meta[2]?gv('rq_s'):'',isExt=sbRaw==='__ext',sb=isExt?'':sbRaw,sbName=isExt?gv('rq_sx').trim():'',tmv=meta[3]?gv('rq_tm'):'',rs=gv('rq_r').trim(),er=document.getElementById('rq_err');
   if(!f){er.textContent='حدد التاريخ';return}
   if(to<f){er.textContent='تاريخ النهاية قبل تاريخ البداية';return}
-  if(meta[2]&&!sb){er.textContent='اختر البديل';return}
-  if(meta[2]&&empId&&sb===empId){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
+  if(meta[2]&&!sb&&!sbName){er.textContent=isExt?'اكتب اسم البديل':'اختر البديل';return}
+  if(meta[2]&&empId&&sb&&sb===empId){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
   const emp=S.nurses.find(x=>x.id===empId);
   const empName=emp?emp.name:u.name;
-  const req={id:uid(),empId:empId||'',userId:u.id,empName,cat:emp?emp.cat:(u.cat||''),type:t,from:f,to,sub:sb,earlyTime:tmv,reason:rs,status:'pending',ts:Date.now()};
+  const req={id:uid(),empId:empId||'',userId:u.id,empName,cat:emp?emp.cat:(u.cat||''),type:t,from:f,to,sub:sb,subName:sbName,earlyTime:tmv,reason:rs,status:'pending',ts:Date.now()};
   S.requests.unshift(req);
   logAudit('add','req',`تقديم ${reqTypeName(t)} من «${empName}» بتاريخ ${fmt(f)}`);
   pushNotif(`طلب جديد (${reqTypeName(t)}) من ${empName} بتاريخ ${fmt(f)} — بانتظار موافقة مدير البرنامج`,'admins','info');
@@ -1243,7 +1243,7 @@ function approveReq(id){
   r.status='approved';r.decidedBy=u?u.name:'المدير';r.decidedAt=Date.now();
   // If leave type, auto-register into S.leaves
   if(['paid','unpaid','paidsub','unpaidsub'].includes(r.type)&&r.empId&&exists(r.empId)){
-    S.leaves.push({id:uid(),emp:r.empId,type:r.type,from:r.from,to:r.to||r.from,sub:r.sub||'',mins:0,note:r.reason||'موافق عليه من نظام الطلبات',ts:Date.now()});
+    S.leaves.push({id:uid(),emp:r.empId,type:r.type,from:r.from,to:r.to||r.from,sub:r.sub||'',subName:r.subName||'',mins:0,note:r.reason||'موافق عليه من نظام الطلبات',ts:Date.now()});
   }
   const tgtUser=r.userId||(S.users.find(x=>x.empId&&x.empId===r.empId)||{}).id;
   if(tgtUser)pushNotif(`تمت الموافقة على طلبك (${reqTypeName(r.type)} بتاريخ ${fmt(r.from)})${['paid','unpaid','paidsub','unpaidsub'].includes(r.type)?' وتم تسجيله في قائمة الإجازات':''}`,tgtUser,'ok');
@@ -1566,6 +1566,30 @@ function sorted(a){const r=[...a];if(U.sort==='az')r.sort((x,y)=>x.name.localeCo
 function match(p,q){const d=dg(q);return [p.name,p.no,p.nid,p.mobile,p.whatsapp,p.workDay].some(v=>norm(v).includes(q)||(d&&dg(v).includes(d)))}
 
 const empGroup=e=>{if(!e)return 'nurse';if(e.shiftType==='إداري')return 'admin';if(/قابل/i.test(e.role||''))return 'midwife';return 'nurse'};
+const subLabel=l=>!l?'':(l.sub&&exists(l.sub))?nameOf(l.sub):(l.subName||'');
+function dayActiveStaff(p,k){
+  const wd=dayName(pdate(k)),seenInt=new Set(),seenExt=new Set(),out=[];
+  const pushEmp=e=>{if(!e||seenInt.has(e.id))return;seenInt.add(e.id);out.push(e)};
+  const pushExt=(nm,srcEmp)=>{
+    const key=(nm||'').trim().toLowerCase();if(!key||seenExt.has(key))return;
+    seenExt.add(key);
+    out.push({id:'_ext_'+key,no:'بديل',name:nm.trim(),role:'بديل خارجي',shiftType:'مناوبات',cat:srcEmp?srcEmp.cat:'nursing',_ext:true});
+  };
+  const handle=id=>{
+    if(!id||!exists(id))return;
+    const lv=onLeave(p,id,k),srcEmp=S.nurses.find(x=>x.id===id);
+    if(lv&&lv.effType!=='delay'){
+      if(lv.sub&&exists(lv.sub))pushEmp(S.nurses.find(x=>x.id===lv.sub));
+      else if(lv.subName)pushExt(lv.subName,srcEmp);
+      return;
+    }
+    pushEmp(srcEmp);
+  };
+  (p.wd[wd]||[]).forEach(handle);
+  const L=Lview(p,k);
+  (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(handle)));
+  return out;
+}
 function renderSide(){
   placeT();
   const rec=U.view==='records',el=document.getElementById('dl'),cr=document.getElementById('crumb'),sf=document.getElementById('sf');
@@ -1620,12 +1644,14 @@ function renderSide(){
         by=id=>S.nurses.find(y=>y.id===id);
       if(!['nurse','midwife','admin'].includes(U.pshift))U.pshift='nurse';
       const gOf=id=>empGroup(by(id));
+      const activeDay=dayActiveStaff(P,U.pday);
       const nurseIds=ids.filter(id=>gOf(id)==='nurse'),midIds=ids.filter(id=>gOf(id)==='midwife'),adminIds=ids.filter(id=>gOf(id)==='admin');
+      const cntN=activeDay.filter(e=>empGroup(e)==='nurse').length,cntM=activeDay.filter(e=>empGroup(e)==='midwife').length,cntA=activeDay.filter(e=>empGroup(e)==='admin').length;
       const activeIds=U.pshift==='admin'?adminIds:U.pshift==='midwife'?midIds:nurseIds;
       const gLbl=U.pshift==='admin'?'الإداريين':U.pshift==='midwife'?'القابلات المناوبة':'التمريض المناوب';
       const R=stats(P),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday);
         return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?'<em class="bdg">إجازة</em>':''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt" title="حذف من يوم ${wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
-      const threeTabs=`<div class="side-tabs"><button class="${U.pshift==='nurse'?'on':''}" onclick="U.pshift='nurse';renderSide()">التمريض المناوب (${ar(nurseIds.length)})</button><button class="${U.pshift==='midwife'?'on':''}" onclick="U.pshift='midwife';renderSide()">القابلات المناوبة (${ar(midIds.length)})</button><button class="${U.pshift==='admin'?'on':''}" onclick="U.pshift='admin';renderSide()">الإداريين (${ar(adminIds.length)})</button></div>`;
+      const threeTabs=`<div class="side-tabs"><button class="${U.pshift==='nurse'?'on':''}" onclick="U.pshift='nurse';renderSide()">التمريض المناوب (${ar(cntN)})</button><button class="${U.pshift==='midwife'?'on':''}" onclick="U.pshift='midwife';renderSide()">القابلات المناوبة (${ar(cntM)})</button><button class="${U.pshift==='admin'?'on':''}" onclick="U.pshift='admin';renderSide()">الإداريين (${ar(cntA)})</button></div>`;
       const owList=ow?ex(P.wd[ow]).filter(id=>gOf(id)===U.pshift):[];
       const owBlock=U.pedit?`<div class="cnt" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.7)"><span>${ow?`يوم ${ow} (${gLbl}): ${ar(owList.length)}`:'يوم آخر'}</span></div>`+
         (ow?(owList.map(id=>row(by(id),ids.includes(id)?`<button class="ed ad done edt" title="مضاف مسبقاً إلى يوم ${wd}" disabled>${ic('check')}</button>`:`<button class="ed ad edt" title="إضافة إلى يوم ${wd}" onclick="addWd('${id}')">${ic('plus')}</button>`)).join('')||`<div class="emp" style="padding:14px 10px;font-size:13px">لا يوجد كادر في يوم ${ow}.</div>`)
@@ -1750,7 +1776,7 @@ function profile(){
       const lv=onLeave(selProgObj,p.id,k);
       if(inWd||shifts.length||lv){
         const cls=lv?(lv.effType==='absence'?'ab':'lv'):'';
-        dayItems.push(`<div class="wd-it ${cls}"><b>${wd} ${ar(d)}-${ar(U.pm2+1)}</b>${shifts.length?`<div>${shifts.map(s=>esc(s)).join('<br>')}</div>`:'<small style="color:var(--mu)">مداوم بالقائمة</small>'}${lv?`<div><em class="bdg ${lv.effType==='absence'?'dng':'warn'}">${lvName(lv.effType)}${lv.sub?' · بديل: '+esc(nameOf(lv.sub)):''}</em></div>`:''}</div>`);
+        dayItems.push(`<div class="wd-it ${cls}"><b>${wd} ${ar(d)}-${ar(U.pm2+1)}</b>${shifts.length?`<div>${shifts.map(s=>esc(s)).join('<br>')}</div>`:'<small style="color:var(--mu)">مداوم بالقائمة</small>'}${lv?`<div><em class="bdg ${lv.effType==='absence'?'dng':'warn'}">${lvName(lv.effType)}${subLabel(lv)?' · بديل: '+esc(subLabel(lv)):''}</em></div>`:''}</div>`);
       }
     }
     wdCardBody=`<div class="dbar" style="padding:8px 14px;border-bottom:1px solid rgba(7,144,172,.12)"><span class="hint" style="padding:0">إجمالي الشهر: <b>${fH(po.h)}</b> · المناوبات: <b>${ar(po.sh)}</b> · أيام الدوام: <b>${ar(dayItems.length)}</b></span></div>`+
@@ -1764,7 +1790,7 @@ function profile(){
   const mLvs=leavesInPeriod(U.py2,U.pm2).filter(l=>l.emp===p.id);
   const lvRepCard=`<div class="blk"><div class="bh">${ic('cal')} تقرير الإجازات والغيابات — ${MONTHS[U.pm2]} ${ar(U.py2)}<span style="flex:1"></span>${can('lv','add')?`<button class="ib sm pri" onclick="leaveForm('${p.id}')">${ic('plus')} تسجيل إجازة</button>`:''}</div>
     <div class="lv-rep-grid">${LV.map(v=>`<div class="lv-rep-b"><small>${v[1]}</small><b>${v[0]==='delay'?(mlc.delay?`${ar(mlc.delay)} <small style="display:inline">(${ar(dm)} د)</small>`:'٠'):ar(mlc[v[0]]||0)}</b></div>`).join('')}</div>
-    ${mLvs.length?`<div class="pgl" style="padding-top:0">${mLvs.map(l=>`<div class="pg" style="cursor:default"><span><b>${lvName(l.type)}</b><br>${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${l.sub?'<br>البديل: '+esc(nameOf(l.sub)):''}</span></div>`).join('')}</div>`:'<div class="hint" style="padding:0 14px 12px">لا توجد إجازات مسجلة في هذا الشهر.</div>'}
+    ${mLvs.length?`<div class="pgl" style="padding-top:0">${mLvs.map(l=>`<div class="pg" style="cursor:default"><span><b>${lvName(l.type)}</b><br>${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${subLabel(l)?'<br>البديل: '+esc(subLabel(l)):''}</span></div>`).join('')}</div>`:'<div class="hint" style="padding:0 14px 12px">لا توجد إجازات مسجلة في هذا الشهر.</div>'}
   </div>`;
 
   const wdCard=`<div class="blk"><div class="bh">${ic('cal')} أيام الدوام الشهرية<span style="flex:1"></span>
@@ -1820,11 +1846,103 @@ function enterProgEdit(id){
   const p=S.programs.find(x=>x.id===id);if(!p)return;
   _progSnap=cl(p);_progDirty=false;U.pedit=true;render();
 }
+let _unQueue=[],_unIdx=0,_unProgId=null;
+function collectUnassigned(p){
+  const list=[],seen=new Set(),nDays=new Date(p.y,p.m+1,0).getDate();
+  const sampleKey=wd=>{
+    if(U.pday&&dayName(pdate(U.pday))===wd)return U.pday;
+    for(let d=1;d<=nDays;d++){const dt=new Date(p.y,p.m,d);if(dayName(dt)===wd)return dk(dt)}
+    return dk(new Date(p.y,p.m,1));
+  };
+  const orderedWds=U.pday?[curWd(),...DAYS.map(x=>x[0]).filter(w=>w!==curWd())]:DAYS.map(x=>x[0]);
+  orderedWds.forEach(wd=>{
+    const k=sampleKey(wd),useOvr=U.pday===k&&p.ovr&&p.ovr[k];
+    const L=useOvr?safeL(p.ovr[k]):tplOf(p,wd);
+    if(!L.depts||!L.depts.length)return;
+    const assigned=new Set();
+    L.depts.forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a)assigned.add(a)})));
+    (p.wd[wd]||[]).filter(exists).forEach(id=>{
+      const emp=S.nurses.find(x=>x.id===id);
+      if(!emp||emp.shiftType==='إداري')return;
+      const lv=onLeave(p,id,k);
+      if(lv&&lv.effType!=='delay')return;
+      if(!assigned.has(id)){
+        const sig=wd+'|'+id;
+        if(!seen.has(sig)){seen.add(sig);list.push({wd,k,emp,useOvr:!!useOvr})}
+      }
+    });
+  });
+  return list;
+}
 function saveProgEdits(){
   const p=progOf();if(!p)return;
+  const q=collectUnassigned(p);
+  if(q.length){
+    _unQueue=q;_unIdx=0;_unProgId=p.id;
+    showUnassignedStep();
+    return;
+  }
+  finishSaveProgEdits(p);
+}
+function finishSaveProgEdits(p){
   _progDirty=false;_progSnap=null;U.pedit=false;
-  pushNotif(`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`,'all','ok');logAudit('edit','prog',`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`);
+  pushNotif(`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`,'all','ok');
+  logAudit('edit','prog',`حفظ تعديلات البرنامج الشهري رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`);
   save();render();toast('تم حفظ تعديلات البرنامج بنجاح');
+}
+function showUnassignedStep(){
+  const p=S.programs.find(x=>x.id===_unProgId);
+  if(!p||_unIdx>=_unQueue.length){closeM();if(p)finishSaveProgEdits(p);return}
+  const item=_unQueue[_unIdx],L=item.useOvr?safeL(p.ovr[item.k]):tplOf(p,item.wd),emp=item.emp;
+  const depts=L.depts||[],divs=L.divs||[];
+  modal(`<h3>${ic('alert')} تنبيه: عنصر غير موزّع في التقسيمات (${ar(_unIdx+1)} من ${ar(_unQueue.length)})</h3>
+    <div class="u-card" style="margin-bottom:12px">
+      <div class="u-in">
+        <span class="rno">#${ar(emp.no)}</span> <b>${esc(emp.name)}</b> <em class="bdg">${esc(item.wd)}</em>
+        <div style="font-size:12px;color:var(--mu);margin-top:3px">${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''} — موجود في القائمة الجانبية ليوم <b>${esc(item.wd)}</b> ولم يُدرج في أي تقسيمة.</div>
+      </div>
+    </div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px">
+      <b style="font-size:12.5px;color:var(--pd)">إضافة إلى قسم ووقت محدد:</b>
+      <div class="fg" style="margin-top:4px">
+        <div><label>القسم</label><select id="un_dep">${depts.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+        <div><label>الوقت (التقسيمة)</label><select id="un_div">${divs.map(d=>`<option value="${d.id}">${dLab(d)}</option>`).join('')}</select></div>
+      </div>
+      <div class="act" style="margin-top:10px">
+        <button class="ib pri" onclick="unassignedAssign()">${ic('plus')} إضافة للقسم والوقت</button>
+      </div>
+    </div>
+    <div class="act" style="margin-top:14px;flex-wrap:wrap">
+      <button class="ib dng" onclick="unassignedRemove()">${ic('trash')} إزالة من القائمة الجانبية</button>
+      <button class="ib" onclick="unassignedSkip()">تخطي</button>
+      <span style="flex:1"></span>
+      <button class="ib" onclick="closeM();finishSaveProgEdits(S.programs.find(x=>x.id===_unProgId))">تخطي الكل وحفظ</button>
+    </div>`);
+}
+function unassignedAssign(){
+  const p=S.programs.find(x=>x.id===_unProgId),item=_unQueue[_unIdx];
+  if(!p||!item)return;
+  const depId=gv('un_dep'),divId=gv('un_div');
+  const L=item.useOvr?safeL(p.ovr[item.k]):tplOf(p,item.wd);
+  const dep=(L.depts||[]).find(d=>d.id===depId);
+  if(dep){
+    let row=(dep.rows||[]).find(r=>!r.c||!r.c[divId]);
+    if(!row){row={id:uid(),c:{}};dep.rows.push(row)}
+    row.c=row.c||{};
+    row.c[divId]=item.emp.id;
+    toast(`تمت إضافة ${item.emp.name} إلى ${dep.name}`);
+  }
+  _unIdx++;closeM();showUnassignedStep();
+}
+function unassignedRemove(){
+  const p=S.programs.find(x=>x.id===_unProgId),item=_unQueue[_unIdx];
+  if(!p||!item)return;
+  p.wd[item.wd]=(p.wd[item.wd]||[]).filter(id=>id!==item.emp.id);
+  toast(`تمت إزالة ${item.emp.name} من قائمة يوم ${item.wd}`);
+  _unIdx++;closeM();showUnassignedStep();
+}
+function unassignedSkip(){
+  _unIdx++;closeM();showUnassignedStep();
 }
 function openProg(id,ed){
   if(ed&&!guard('prog','edit'))ed=0;
@@ -1847,12 +1965,9 @@ function closeProg(){
 function showDayStaffModal(progId,k,e){
   if(e)e.stopPropagation();
   const p=S.programs.find(x=>x.id===progId);if(!p)return;
-  const dt=pdate(k),wd=dayName(dt),seen=new Set(),list=[];
-  (p.wd[wd]||[]).filter(exists).forEach(id=>{if(!seen.has(id)){seen.add(id);list.push(S.nurses.find(x=>x.id===id))}});
-  const L=Lview(p,k);
-  (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a&&exists(a)&&!seen.has(a)){seen.add(a);list.push(S.nurses.find(x=>x.id===a))}})));
+  const dt=pdate(k),wd=dayName(dt),list=dayActiveStaff(p,k);
   modal(`<h3>${ic('user')} المداومون يوم ${wd} (${fmt(k)}) — ${ar(list.length)}</h3>`+
-    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.filter(Boolean).map(emp=>`<div class="d" onclick="closeM();goToRecord('${emp.id}')"><span class="rno">#${ar(emp.no)}</span><span class="n">${esc(emp.name)}</span><small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small></div>`).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
+    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.map(emp=>`<div class="d" ${emp._ext?'style="cursor:default"':`onclick="closeM();goToRecord('${emp.id}')"`}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n">${esc(emp.name)}</span><small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small></div>`).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
     `<div class="act"><button class="ib pri" onclick="closeM();pickDay('${k}')">فتح جدول اليوم</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
 }
 function shiftSupOf(P,k){
@@ -1887,11 +2002,7 @@ function weeksHtml(p){
   for(let d=1;d<=n;d++){const dt=new Date(p.y,p.m,d),i=(dt.getDay()+1)%7;if(!cur||i===0){cur={wk:wkNo(dt),c:Array(7).fill(null)};rows.push(cur)}cur.c[i]=dt}
   return '<div class="wkw">'+rows.map(r=>`<div class="wk"><div class="wn">الأسبوع<b>${ar(r.wk)}</b></div>`+r.c.map(dt=>{
      if(!dt)return '<div class="dc e"></div>';
-     const k=dk(dt),wd=dayName(dt),seen=new Set();
-     (p.wd[wd]||[]).filter(exists).forEach(id=>seen.add(id));
-     const L=Lview(p,k);
-     (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a&&exists(a))seen.add(a)})));
-     const arr=[...seen].map(id=>S.nurses.find(x=>x.id===id)).filter(Boolean);
+     const k=dk(dt),wd=dayName(dt),arr=dayActiveStaff(p,k);
      const cN=arr.filter(e=>empGroup(e)==='nurse').length,cM=arr.filter(e=>empGroup(e)==='midwife').length,cA=arr.filter(e=>empGroup(e)==='admin').length,allC=arr.length;
      const cntTxt=allC?`تمريض: ${ar(cN)} · قابلات: ${ar(cM)}<br>إداري: ${ar(cA)} · الكل: ${ar(allC)}`:'—';
      return `<div class="dc ${U.pday===k?'on':''}" onclick="pickDay('${k}')"><b>${wd}</b><span>${ar(`${dt.getDate()}-${dt.getMonth()+1}-${dt.getFullYear()}`)}</span><small class="dc-cnt" onclick="showDayStaffModal('${p.id}','${k}',event)" title="عرض أسماء المداومين">${cntTxt}</small></div>`}).join('')+'</div>').join('')+'</div>';
@@ -1904,17 +2015,7 @@ function buildWeeklyRosterHtml(p){
   const dayRows=[];
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
-    const seen=new Set(),names=[];
-    (p.wd[wd]||[]).filter(exists).forEach(id=>{
-      const eff=effOf(p,k,id);
-      if(eff&&exists(eff)&&!seen.has(eff)){seen.add(eff);names.push(nameOf(eff))}
-    });
-    const L=Lview(p,k);
-    (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{
-      if(!a||!exists(a))return;
-      const eff=effOf(p,k,a);
-      if(eff&&exists(eff)&&!seen.has(eff)){seen.add(eff);names.push(nameOf(eff))}
-    })));
+    const names=dayActiveStaff(p,k).map(e=>e.name);
     dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),names});
   }
   const maxCols=Math.max(1,...dayRows.map(r=>r.names.length));
@@ -1973,7 +2074,7 @@ function buildDailyDistHtml(p,onlyKey){
           if(!a||!exists(a))return '<td>—</td>';
           const lv=onLeave(p,a,k);
           if(lv&&lv.effType!=='delay'){
-            if(lv.sub&&exists(lv.sub))return `<td>${esc(nameOf(lv.sub))}<br><small style="color:#92400e">(بديل ${esc(nameOf(a))})</small></td>`;
+            if(subLabel(lv))return `<td>${esc(subLabel(lv))}<br><small style="color:#92400e">(بديل ${esc(nameOf(a))})</small></td>`;
             return `<td style="color:#b91c1c">${esc(nameOf(a))}<br><small>(${lv.effType==='absence'?'غياب':'إجازة'})</small></td>`;
           }
           return `<td><b>${esc(nameOf(a))}</b></td>`;
@@ -2092,7 +2193,7 @@ function evalAnnualLeaves(empId,year){
       }
       res.counts[eff]=(res.counts[eff]||0)+1;
       bl.counts[eff]=(bl.counts[eff]||0)+1;
-      res.byDay[k]={leave:l,id:l.id,emp:l.emp,origType:l.type,type:eff,effType:eff,converted:conv,sub:eff==='absence'?'':(l.sub||''),mins:+l.mins||0};
+      res.byDay[k]={leave:l,id:l.id,emp:l.emp,origType:l.type,type:eff,effType:eff,converted:conv,sub:eff==='absence'?'':(l.sub||''),subName:eff==='absence'?'':(l.subName||''),mins:+l.mins||0};
     });
   });
   res.alert=(res.usedUnpaid>=caps.maxUnpaid&&res.usedUnpaid>0)||res.convToAbsence>0;
@@ -2226,7 +2327,8 @@ function leaveForm(emp,editId){if(!guard('lv',editId?'edit':'add'))return;
    <div class="w"><label>النوع <i>*</i></label><select id="lv_t" onchange="lvT()">${LV.map(x=>`<option value="${x[0]}" ${(ex&&ex.type===x[0])?'selected':''}>${x[1]}</option>`).join('')}</select></div>
    <div><label>من تاريخ</label><input type="date" id="lv_f" value="${defDate}" onchange="lvBalHint()"></div>
    <div><label>إلى تاريخ</label><input type="date" id="lv_to" value="${ex?ex.to:defDate}"></div>
-   <div class="w" id="lv_sw" style="display:none"><label>البديل <i>*</i></label><select id="lv_s"><option value="">— اختر —</option>${byName(S.nurses).map(x=>`<option value="${x.id}" ${ex&&ex.sub===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+   <div class="w" id="lv_sw" style="display:none"><label>البديل <i>*</i></label><select id="lv_s" onchange="document.getElementById('lv_sx').style.display=this.value==='__ext'?'block':'none'"><option value="">— اختر —</option><option value="__ext" ${ex&&!ex.sub&&ex.subName?'selected':''}>+ كتابة اسم بديل من خارج القائمة…</option>${byName(S.nurses).map(x=>`<option value="${x.id}" ${ex&&ex.sub===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+     <input id="lv_sx" placeholder="اكتب اسم البديل…" value="${esc(ex&&!ex.sub?(ex.subName||''):'')}" style="display:${ex&&!ex.sub&&ex.subName?'block':'none'};margin-top:6px"></div>
    <div class="w" id="lv_mw" style="display:none"><label>مدة التأخير (بالدقائق)</label><input type="number" id="lv_m" min="1" max="720" value="${ex&&ex.mins?ex.mins:30}"></div>
    <div class="w"><label>ملاحظة (اختياري)</label><input id="lv_n" value="${esc(ex&&ex.note||'')}" placeholder="سبب الإجازة أو التأخير"></div></div>
    <div class="er" id="lv_err"></div><div class="act"><button class="ib pri" onclick="leaveSave('${editId||''}')">حفظ</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
@@ -2261,14 +2363,14 @@ function lvT(){
   if(mw)mw.style.display=t==='delay'?'block':'none';
 }
 function leaveSave(editId){
-  const e=gv('lv_e'),t=gv('lv_t'),f=gv('lv_f'),to=gv('lv_to'),need=LV.find(x=>x[0]===t)[2],sb=need?gv('lv_s'):'',mins=t==='delay'?Math.max(1,+gv('lv_m')||15):0,note=gv('lv_n').trim(),er=document.getElementById('lv_err');
+  const e=gv('lv_e'),t=gv('lv_t'),f=gv('lv_f'),to=gv('lv_to'),need=LV.find(x=>x[0]===t)[2],sbRaw=need?gv('lv_s'):'',isExt=sbRaw==='__ext',sb=isExt?'':sbRaw,sbName=isExt?gv('lv_sx').trim():'',mins=t==='delay'?Math.max(1,+gv('lv_m')||15):0,note=gv('lv_n').trim(),er=document.getElementById('lv_err');
   if(!e||!f||!to){er.textContent='أكمل الحقول';return}
   if(to<f){er.textContent='تاريخ النهاية قبل تاريخ البداية';return}
-  if(need&&!sb){er.textContent='اختر البديل';return}
-  if(need&&sb===e){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
+  if(need&&!sb&&!sbName){er.textContent=isExt?'اكتب اسم البديل':'اختر البديل أو اكتب اسماً من خارج القائمة';return}
+  if(need&&sb&&sb===e){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
   const id=editId||uid();
-  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,from:f,to:to,sub:sb,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'all','info');logAudit('edit','lv',`تعديل ${lvName(t)} للعنصر «${nameOf(e)}» (${fmt(f)})`)}
-  else{S.leaves.push({id,emp:e,type:t,from:f,to:to,sub:sb,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'all','info');logAudit('add','lv',`تسجيل ${lvName(t)} للعنصر «${nameOf(e)}» من ${fmt(f)} إلى ${fmt(to)}`)}
+  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,from:f,to:to,sub:sb,subName:sbName,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'all','info');logAudit('edit','lv',`تعديل ${lvName(t)} للعنصر «${nameOf(e)}» (${fmt(f)})`)}
+  else{S.leaves.push({id,emp:e,type:t,from:f,to:to,sub:sb,subName:sbName,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'all','info');logAudit('add','lv',`تسجيل ${lvName(t)} للعنصر «${nameOf(e)}» من ${fmt(f)} إلى ${fmt(to)}`)}
   save();closeM();
   const yr=+f.slice(0,4),ev=evalAnnualLeaves(e,yr),bl=ev.byLeave[id];
   render();
@@ -2382,7 +2484,7 @@ function leavesBody(){
     content=lvs.length?`<div class="pgl">${lvs.map(l=>{
       const ev=evalAnnualLeaves(l.emp,yr),bl=ev.byLeave[l.id]||{totalDays:1,convToUnpaid:0,convToAbsence:0};
       const convTag=bl.convToAbsence?`<em class="bdg dng">حُوِّل ${ar(bl.convToAbsence)} يوم ← غياب</em>`:bl.convToUnpaid?`<em class="bdg warn">حُوِّل ${ar(bl.convToUnpaid)} يوم ← بلا أجر</em>`:'';
-      return `<div class="lv-card ${ev.alert?'alrt':''}"><div class="info"><b>${esc(nameOf(l.emp))}</b> ${ev.alert?'<em class="bdg dng">⚠ تنبيه حد</em>':''}<br><em class="bdg">${lvName(l.type)}</em> ${convTag}<br><small style="color:var(--mu)">${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''} (${ar(bl.totalDays)} يوم)${l.mins?` · تأخير ${ar(l.mins)} دقيقة`:''}${l.sub?' · البديل: '+esc(nameOf(l.sub)):''}${l.note?' · '+esc(l.note):''}</small></div>${can('lv','edit')?`<button class="ib sm" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button>`:''}${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button>`:''}</div>`;
+      return `<div class="lv-card ${ev.alert?'alrt':''}"><div class="info"><b>${esc(nameOf(l.emp))}</b> ${ev.alert?'<em class="bdg dng">⚠ تنبيه حد</em>':''}<br><em class="bdg">${lvName(l.type)}</em> ${convTag}<br><small style="color:var(--mu)">${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''} (${ar(bl.totalDays)} يوم)${l.mins?` · تأخير ${ar(l.mins)} دقيقة`:''}${subLabel(l)?' · البديل: '+esc(subLabel(l)):''}${l.note?' · '+esc(l.note):''}</small></div>${can('lv','edit')?`<button class="ib sm" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button>`:''}${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button>`:''}</div>`;
     }).join('')}</div>`:'<div class="emp">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</div>';
   }else if(U.ltab==='balances'){
     content=`<div class="xs sum"><table style="min-width:840px"><thead><tr><th class="f">العنصر</th><th>بأجر (المستخدم / الحد)</th><th>بلا أجر (المستخدم / الحد)</th><th>محوَّل لبلا أجر</th><th>محوَّل لغياب</th><th>مجموع الغيابات</th><th>التأخير</th><th>إجراء</th></tr></thead><tbody>`+
@@ -2422,7 +2524,7 @@ function dayTab(P){
      dep.rows.map((r,i)=>`<tr><td class="sl">موضع ${ar(i+1)} <button class="rx edt" title="حذف الموضع" onclick="delRow('${dep.id}','${r.id}')">${ic('x')}</button></td>`+L.divs.map(d=>{
        const v=r.c[d.id]||'',bad=v&&occ[d.id+'|'+v]>1,lv=v?onLeave(P,v,k):null;
        const cls=bad?'x':lv?(lv.effType==='absence'?'ab':lv.effType==='delay'?'dl':'lv'):v?'v':'';
-       const snTxt=lv?(lv.effType==='public'?`إجازة عامة: ${esc(lv.holidayTitle||'عطلة رسمية')}`:lv.effType==='delay'?`تأخير ${ar(lv.mins)} د`:lv.effType==='absence'?'غياب':lv.sub?'بديل: '+esc(nameOf(lv.sub)):lvName(lv.effType)):'';
+       const snTxt=lv?(lv.effType==='public'?`إجازة عامة: ${esc(lv.holidayTitle||'عطلة رسمية')}`:lv.effType==='delay'?`تأخير ${ar(lv.mins)} د`:lv.effType==='absence'?'غياب':subLabel(lv)?'بديل: '+esc(subLabel(lv)):lvName(lv.effType)):'';
        const cellInner=U.pedit?`<select onchange="setCell('${dep.id}','${r.id}','${d.id}',this.value)">${opts(v)}</select>`:(v&&exists(v)?`<button type="button" class="cell-lnk" onclick="quickEmpModal('${v}',event)" title="معاينة سريعة للبيانات">${esc(nameOf(v))}</button>`:'<span style="color:var(--mu)">—</span>');
        return `<td class="${cls}">${cellInner}${lv?`<div class="sn">${snTxt}</div>`:''}</td>`}).join('')+'</tr>').join('')).join('')+'</tbody></table></div>'
     :`<div class="emp">لا توجد أقسام في جدول هذا اليوم.<br><br><button class="ib pri edt" onclick="deptNew()">${ic('plus')} إضافة قسم</button> <button class="ib edt" onclick="addAllDepts()">إضافة أقسام المشفى</button></div>`;
@@ -2447,7 +2549,7 @@ function sumTab(P){
    <div class="bh" style="margin-top:6px">${ic('cal')} الإجازات والغيابات في هذا الشهر (${ar(lvShown.length)})</div>`+
    (lvShown.length?`<div class="pgl">${lvShown.map(l=>{const ev=evalAnnualLeaves(l.emp,P.y),bl=ev.byLeave[l.id]||{convToUnpaid:0,convToAbsence:0};
      const ct=bl.convToAbsence?` · <em class="bdg dng">محوَّل لغياب (${ar(bl.convToAbsence)})</em>`:bl.convToUnpaid?` · <em class="bdg warn">محوَّل لبلا أجر (${ar(bl.convToUnpaid)})</em>`:'';
-     return `<div class="pg" style="cursor:default"><span><b>${esc(nameOf(l.emp))}</b><br>${lvName(l.type)}${ct} · ${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${l.sub?'<br>البديل: '+esc(nameOf(l.sub)):''}</span><button class="ib sm edt" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button><button class="ib sm dng edt" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button></div>`}).join('')}</div>`:'<div class="emp" style="padding:20px">لا توجد إجازات مسجلة في هذا الشهر.</div>');
+     return `<div class="pg" style="cursor:default"><span><b>${esc(nameOf(l.emp))}</b><br>${lvName(l.type)}${ct} · ${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}${l.mins?` · ${ar(l.mins)} د`:''}${subLabel(l)?'<br>البديل: '+esc(subLabel(l)):''}</span><button class="ib sm edt" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button><button class="ib sm dng edt" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button></div>`}).join('')}</div>`:'<div class="emp" style="padding:20px">لا توجد إجازات مسجلة في هذا الشهر.</div>');
 }
 
 function render(){
