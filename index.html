@@ -1363,8 +1363,14 @@ function activeDivInfo(divs,nowDate){
   }
   return {div:divs[0],remSec:0};
 }
+function proWorkDate(nowDate){
+  const w=new Date(nowDate);
+  if(w.getHours()<10)w.setDate(w.getDate()-1);
+  return w;
+}
 function getOnDutySnapshot(nowDate){
-  const y=nowDate.getFullYear(),m=nowDate.getMonth(),k=dk(nowDate),wd=dayName(nowDate);
+  const wDate=proWorkDate(nowDate);
+  const y=wDate.getFullYear(),m=wDate.getMonth(),k=dk(wDate),wd=dayName(wDate);
   const empOnly=isEmpOnly(),mc=myEmpCat();
   const progsByCat={};
   S.programs.filter(p=>p.y===y&&p.m===m).forEach(p=>{
@@ -1397,7 +1403,7 @@ function getOnDutySnapshot(nowDate){
       });
     }
   });
-  return {hasProgs:activeProgs.length>0,primaryDiv,todayCount:todayIds.size,nowCount:nowIds.size,leaveCount:leaveIds.size,deptGroups};
+  return {hasProgs:activeProgs.length>0,workDayName:wd,workDateKey:k,primaryDiv,todayCount:todayIds.size,nowCount:nowIds.size,leaveCount:leaveIds.size,deptGroups};
 }
 function calMove(d){U.hm+=d;if(U.hm>11){U.hm=0;U.hy++}if(U.hm<0){U.hm=11;U.hy--}render()}
 function calToday(){const t=new Date();U.hy=t.getFullYear();U.hm=t.getMonth();render()}
@@ -1466,7 +1472,7 @@ function homeHtml(){
       ${hijriTxt?`<div class="clk-hijri">${hijriTxt}</div>`:''}
     </div></div>
 
-    <div class="hcard c8"><div class="ch">${ic('user')} عدد العناصر المداومة اليوم (${dayName(d)})</div><div class="cb">
+    <div class="hcard c8"><div class="ch">${ic('user')} عدد العناصر المداومة — اليوم المهني (${snap?snap.workDayName:dayName(proWorkDate(d))}) <small style="font-weight:500">١٠ ص ← ١٠ ص</small></div><div class="cb">
       ${!logged?`<div class="emp" style="padding:14px 10px">سجّل الدخول لعرض إحصائيات المداومين اليوم.</div>`:`<div class="stat-grid">
         <div class="stat-b"><b>${ar(snap.nowCount)}</b><small>على رأس عملهم الآن</small></div>
         <div class="stat-b"><b>${ar(snap.todayCount)}</b><small>إجمالي مداومي اليوم</small></div>
@@ -1474,7 +1480,7 @@ function homeHtml(){
       </div>`}
     </div></div>
 
-    <div class="hcard c12"><div class="ch">${ic('hosp')} العناصر على رأس عملهم حالياً حسب القسم والوقت <span style="flex:1"></span>${divHdr}</div><div class="cb">${onDutyBody}</div></div>
+    <div class="hcard c12"><div class="ch">${ic('hosp')} العناصر على رأس عملهم حالياً (${snap?snap.workDayName:dayName(proWorkDate(d))}) <span style="flex:1"></span>${divHdr}</div><div class="cb">${onDutyBody}</div></div>
 
     <div class="hcard c6"><div class="ch">${ic('cal')} التقويم الميلادي</div><div class="cb">${gregCalHtml()}</div></div>
     ${prayerCardHtml(d)}
@@ -1568,22 +1574,37 @@ function match(p,q){const d=dg(q);return [p.name,p.no,p.nid,p.mobile,p.whatsapp,
 const empGroup=e=>{if(!e)return 'nurse';if(e.shiftType==='إداري')return 'admin';if(/قابل/i.test(e.role||''))return 'midwife';return 'nurse'};
 const subLabel=l=>!l?'':(l.sub&&exists(l.sub))?nameOf(l.sub):(l.subName||'');
 function dayActiveStaff(p,k){
-  const wd=dayName(pdate(k)),seenInt=new Set(),seenExt=new Set(),out=[];
-  const pushEmp=e=>{if(!e||seenInt.has(e.id))return;seenInt.add(e.id);out.push(e)};
-  const pushExt=(nm,srcEmp)=>{
-    const key=(nm||'').trim().toLowerCase();if(!key||seenExt.has(key))return;
-    seenExt.add(key);
-    out.push({id:'_ext_'+key,no:'بديل',name:nm.trim(),role:'بديل خارجي',shiftType:'مناوبات',cat:srcEmp?srcEmp.cat:'nursing',_ext:true});
+  const wd=dayName(pdate(k)),seenInt=new Map(),seenExt=new Map(),out=[];
+  const pushEmp=(e,subFor)=>{
+    if(!e)return;
+    let rec=seenInt.get(e.id);
+    if(!rec){
+      rec={...e,_subFor:[]};
+      seenInt.set(e.id,rec);
+      out.push(rec);
+    }
+    if(subFor&&!rec._subFor.includes(subFor))rec._subFor.push(subFor);
+  };
+  const pushExt=(nm,srcEmp,subFor)=>{
+    const key=(nm||'').trim().toLowerCase();if(!key)return;
+    let rec=seenExt.get(key);
+    if(!rec){
+      rec={id:'_ext_'+key,no:'بديل',name:nm.trim(),role:'بديل خارجي',shiftType:'مناوبات',cat:srcEmp?srcEmp.cat:'nursing',_ext:true,_subFor:[]};
+      seenExt.set(key,rec);
+      out.push(rec);
+    }
+    if(subFor&&!rec._subFor.includes(subFor))rec._subFor.push(subFor);
   };
   const handle=id=>{
     if(!id||!exists(id))return;
     const lv=onLeave(p,id,k),srcEmp=S.nurses.find(x=>x.id===id);
     if(lv&&lv.effType!=='delay'){
-      if(lv.sub&&exists(lv.sub))pushEmp(S.nurses.find(x=>x.id===lv.sub));
-      else if(lv.subName)pushExt(lv.subName,srcEmp);
+      const origNm=srcEmp?srcEmp.name:'';
+      if(lv.sub&&exists(lv.sub))pushEmp(S.nurses.find(x=>x.id===lv.sub),origNm);
+      else if(lv.subName)pushExt(lv.subName,srcEmp,origNm);
       return;
     }
-    pushEmp(srcEmp);
+    pushEmp(srcEmp,'');
   };
   (p.wd[wd]||[]).forEach(handle);
   const L=Lview(p,k);
@@ -1967,7 +1988,7 @@ function showDayStaffModal(progId,k,e){
   const p=S.programs.find(x=>x.id===progId);if(!p)return;
   const dt=pdate(k),wd=dayName(dt),list=dayActiveStaff(p,k);
   modal(`<h3>${ic('user')} المداومون يوم ${wd} (${fmt(k)}) — ${ar(list.length)}</h3>`+
-    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.map(emp=>`<div class="d" ${emp._ext?'style="cursor:default"':`onclick="closeM();goToRecord('${emp.id}')"`}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n">${esc(emp.name)}</span><small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small></div>`).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
+    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.map(emp=>`<div class="d" ${emp._ext?'style="cursor:default"':`onclick="closeM();goToRecord('${emp.id}')"`}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n">${esc(emp.name)}${emp._subFor&&emp._subFor.length?` <em class="bdg warn" style="font-size:10px">غيار إجازة: ${esc(emp._subFor.join('، '))}</em>`:''}</span><small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small></div>`).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
     `<div class="act"><button class="ib pri" onclick="closeM();pickDay('${k}')">فتح جدول اليوم</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
 }
 function shiftSupOf(P,k){
@@ -2015,7 +2036,7 @@ function buildWeeklyRosterHtml(p){
   const dayRows=[];
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
-    const names=dayActiveStaff(p,k).map(e=>e.name);
+    const names=dayActiveStaff(p,k).map(e=>e._subFor&&e._subFor.length?`${e.name} (غيار إجازة: ${e._subFor.join('، ')})`:e.name);
     dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),names});
   }
   const maxCols=Math.max(1,...dayRows.map(r=>r.names.length));
