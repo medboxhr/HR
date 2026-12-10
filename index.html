@@ -1986,9 +1986,13 @@ function closeProg(){
 function showDayStaffModal(progId,k,e){
   if(e)e.stopPropagation();
   const p=S.programs.find(x=>x.id===progId);if(!p)return;
-  const dt=pdate(k),wd=dayName(dt),list=dayActiveStaff(p,k);
+  const dt=pdate(k),wd=dayName(dt),list=dayActiveStaff(p,k),canLv=can('lv','add');
   modal(`<h3>${ic('user')} المداومون يوم ${wd} (${fmt(k)}) — ${ar(list.length)}</h3>`+
-    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.map(emp=>`<div class="d" ${emp._ext?'style="cursor:default"':`onclick="closeM();goToRecord('${emp.id}')"`}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n">${esc(emp.name)}${emp._subFor&&emp._subFor.length?` <em class="bdg warn" style="font-size:10px">غيار إجازة: ${esc(emp._subFor.join('، '))}</em>`:''}</span><small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small></div>`).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
+    (list.length?`<div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${list.map(emp=>{
+      const subTag=emp._subFor&&emp._subFor.length?`<em class="bdg warn" style="font-size:10px;flex-shrink:0">بديل: ${esc(emp._subFor.join('، '))}</em>`:'';
+      const lvBtn=(!emp._ext&&canLv)?`<button class="ib sm" style="color:#b45309;background:rgba(254,243,199,.85);flex-shrink:0" title="إضافة إجازة" aria-label="إضافة إجازة" onclick="event.stopPropagation();U.pday='${k}';closeM();leaveForm('${emp.id}')">${ic('cal')}</button>`:'';
+      return `<div class="d" style="flex-wrap:wrap;${emp._ext?'cursor:default':''}" ${emp._ext?'':`onclick="closeM();goToRecord('${emp.id}')"`}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n">${esc(emp.name)}</span>${subTag}<small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small>${lvBtn}</div>`;
+    }).join('')}</div>`:'<div class="emp" style="padding:20px 10px">لا يوجد عناصر مداومة في هذا اليوم.</div>')+
     `<div class="act"><button class="ib pri" onclick="closeM();pickDay('${k}')">فتح جدول اليوم</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
 }
 function shiftSupOf(P,k){
@@ -2036,7 +2040,7 @@ function buildWeeklyRosterHtml(p){
   const dayRows=[];
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
-    const names=dayActiveStaff(p,k).map(e=>e._subFor&&e._subFor.length?`${e.name} (غيار إجازة: ${e._subFor.join('، ')})`:e.name);
+    const names=dayActiveStaff(p,k).map(e=>e._subFor&&e._subFor.length?`${e.name} (بديل: ${e._subFor.join('، ')})`:e.name);
     dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),names});
   }
   const maxCols=Math.max(1,...dayRows.map(r=>r.names.length));
