@@ -2696,20 +2696,11 @@ function buildMonthlyLeavesHtml(yr,mIdx,emps){
 function fmtLeaveDur(emp,lv,bl){
   if(lv.type==='delay')return `${ar(lv.mins||0)} دقيقة`;
   const raw=(bl&&bl.rawDays)||1;
-  const tot=(bl&&bl.totalDays)||raw;
   const sm=(bl&&bl.shiftMode)||lv.shiftMode||empDefaultShiftMode(emp);
   const fmtArDays=n=>n===1?'١ يوم':n===2?'يومان':(n>=3&&n<=10?`${ar(n)} أيام`:`${ar(n)} يوماً`);
   const fmtArShifts=n=>n===1?'١ مناوبة':n===2?'مناوبتان':(n>=3&&n<=10?`${ar(n)} مناوبات`:`${ar(n)} مناوبة`);
-  if(sm==='h30'){
-    return tot!==raw?`${fmtArShifts(raw)} نظام ٣٠ (${fmtArDays(tot)})`:`${fmtArShifts(raw)} نظام ٣٠`;
-  }
-  if(sm==='cum'){
-    return tot!==raw?`${fmtArShifts(raw)} تجميعي (${fmtArDays(tot)})`:`${fmtArShifts(raw)} تجميعي`;
-  }
-  if(sm==='shift'){
-    return tot!==raw?`${fmtArShifts(raw)} (${fmtArDays(tot)})`:fmtArShifts(raw);
-  }
-  return fmtArDays(tot);
+  if(sm==='shift'||sm==='h30'||sm==='cum')return fmtArShifts(raw);
+  return fmtArDays(raw);
 }
 const leaveReportSigsHtml=()=>`<div class="ps-sigs">
   <div class="ps-sig"><b>توقيع رئيس التمريض</b><div class="ps-sline"></div></div>
@@ -2751,7 +2742,7 @@ function buildLeaveRecordsHtml(yr,mo,lvs){
       const durStr=fmtLeaveDur(emp,l,bl);
       const cls=lIdx===0&&gIdx>0?' class="ps-grp-start"':'';
       const headCells=lIdx===0
-        ?`<td rowspan="${rs}" style="vertical-align:middle">${ar(gIdx+1)}</td><td rowspan="${rs}" style="text-align:right;font-weight:700;vertical-align:middle">${esc(nameOf(empId))}</td><td rowspan="${rs}" style="vertical-align:middle">${esc((emp&&emp.role)||'—')}</td>`
+        ?`<td rowspan="${rs}" style="vertical-align:middle;width:26px">${ar(gIdx+1)}</td><td rowspan="${rs}" style="text-align:right;font-weight:700;vertical-align:middle;white-space:nowrap">${esc(nameOf(empId))}</td><td rowspan="${rs}" style="vertical-align:middle;white-space:nowrap">${esc((emp&&emp.role)||'—')}</td>`
         :'';
       return `<tr${cls}>
         ${headCells}
@@ -2765,7 +2756,7 @@ function buildLeaveRecordsHtml(yr,mo,lvs){
   const totSummary=[];
   if(sumShifts)totSummary.push(`${ar(sumShifts)} مناوبة`);
   if(sumAdminDays)totSummary.push(`${ar(sumAdminDays)} يوم إداري`);
-  const totStr=`${ar(sumDays)} يوم${totSummary.length?` (${totSummary.join(' · ')})`:''}`;
+  const totStr=totSummary.length?totSummary.join(' · '):`${ar(sumDays)} يوم`;
   const totRow=`<tr style="background:#f1f5f9;font-weight:700">
     <td colspan="6" style="text-align:right">الإجمالي (${ar(empGroups.length)} عنصر · ${ar(sortedLvs.length)} سجل)</td>
     <td style="white-space:nowrap">${totStr}</td>
@@ -2778,13 +2769,13 @@ function buildLeaveRecordsHtml(yr,mo,lvs){
     <h2 class="ps-title">سجل الإجازات والغيابات — ${periodLbl}</h2>
     <table class="ps-tbl" style="width:100%;border-collapse:collapse;font-size:11px;text-align:center">
       <thead><tr>
-        <th style="width:28px">#</th>
-        <th style="text-align:right">الاسم</th>
-        <th>الصفة الوظيفية</th>
-        <th>تاريخ الإجازة</th>
-        <th>نوع الإجازة</th>
-        <th>اسم البديل</th>
-        <th>عدد أيام الإجازة</th>
+        <th style="width:4%">#</th>
+        <th style="text-align:right;width:28%;white-space:nowrap">الاسم</th>
+        <th style="width:13%">الصفة الوظيفية</th>
+        <th style="width:13%">تاريخ الإجازة</th>
+        <th style="width:20%">نوع الإجازة</th>
+        <th style="width:13%">اسم البديل</th>
+        <th style="width:9%">عدد أيام الإجازة</th>
       </tr></thead>
       <tbody>${bodyRows||'<tr><td colspan="7" style="padding:18px">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</td></tr>'}${sortedLvs.length?totRow:''}</tbody>
     </table>
