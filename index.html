@@ -110,10 +110,10 @@ aside{width:290px;flex-shrink:0;display:flex;flex-direction:column;min-height:0}
 .d .ed.dng:hover{color:var(--rd)}.d.on .ed.dng:hover{color:#fecaca}
 .d .chk{width:16px;height:16px;accent-color:var(--p);cursor:pointer;flex-shrink:0;margin:0}
 .d.on .chk{accent-color:#fff}
+.d .wdc{font-size:11px;font-weight:700;background:var(--pl);color:var(--pd);padding:2px 7px;border-radius:7px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.d.on .wdc{background:rgba(255,255,255,.22);color:#fff}
 .rno{font-size:11px;font-weight:700;background:var(--pl);color:var(--pd);padding:2px 6px;border-radius:7px;flex-shrink:0;direction:ltr}
 .d.on .rno{background:rgba(255,255,255,.22);color:#fff}
-.wday{font-size:10.5px;font-weight:700;background:rgba(7,144,172,.12);color:var(--pd);padding:2px 6px;border-radius:7px;flex-shrink:0;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.d.on .wday{background:rgba(255,255,255,.22);color:#fff}
 .d.emp-c{flex-wrap:wrap;row-gap:4px}
 .cacts{flex-basis:100%;display:flex;align-items:center;gap:4px;padding-top:4px;border-top:1px solid rgba(7,144,172,.14)}
 .d.on .cacts{border-top-color:rgba(255,255,255,.25)}
@@ -1702,9 +1702,10 @@ function renderSide(){
   }
   sf.innerHTML='';
   const q=norm(U.q.trim()),back=`<button class="ib sm" onclick="U.cat=null;U.selMode=false;U.checked=[];render()">${ic('back')}</button>`,
-   item=p=>{const chk=U.checked.includes(p.id),empOnly=isEmpOnly(),mc=myEmpCat(),otherCat=empOnly&&mc&&p.cat!==mc,al=!empOnly&&evalAnnualLeaves(p.id,now.getFullYear()).alert,wds=workDaysOf(p);
+   wdChip=p=>{const t=workDaysOf(p).join('، ');return t?`<span class="wdc" title="أيام الدوام: ${esc(t)}">${esc(t)}</span>`:''},
+   item=p=>{const chk=U.checked.includes(p.id),empOnly=isEmpOnly(),mc=myEmpCat(),otherCat=empOnly&&mc&&p.cat!==mc,al=!empOnly&&evalAnnualLeaves(p.id,now.getFullYear()).alert;
      if(otherCat)return `<div class="d" style="cursor:default" onclick="pickPerson('${p.id}')"><span class="n">${esc(p.name)}</span>${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}</div>`;
-     return `<div class="d emp-c ${U.sel===p.id?'on':''}" onclick="${U.selMode?`togItemCheck('${p.id}')`:`pickPerson('${p.id}')`}">${U.selMode?`<input type="checkbox" class="chk" ${chk?'checked':''} onclick="togItemCheck('${p.id}',event)" aria-label="تحديد ${esc(p.name)}">`:''}<span class="rno">#${ar(p.no)}</span><span class="n">${esc(p.name)}</span>${wds.length?`<span class="wday" title="${esc(wds.join('، '))}">${esc(wds.join('، '))}</span>`:''}${al?`<em class="bdg dng" title="تنبيه: بلغ أو تجاوز الحد السنوي للإجازات بلا أجر">!</em>`:''}${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}<button class="ed" title="تعديل" onclick="event.stopPropagation();empForm('${p.id}')">${ic('edit')}</button><button class="ed dng" title="حذف" onclick="event.stopPropagation();nd('${p.id}')">${ic('trash')}</button><div class="cacts">${commBtns(p,0)}<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${p.id}')">${ic('cal')}</button></div></div>`},
+     return `<div class="d emp-c ${U.sel===p.id?'on':''}" onclick="${U.selMode?`togItemCheck('${p.id}')`:`pickPerson('${p.id}')`}">${U.selMode?`<input type="checkbox" class="chk" ${chk?'checked':''} onclick="togItemCheck('${p.id}',event)" aria-label="تحديد ${esc(p.name)}">`:''}<span class="rno">#${ar(p.no)}</span><span class="n">${esc(p.name)}</span>${wdChip(p)}${al?`<em class="bdg dng" title="تنبيه: بلغ أو تجاوز الحد السنوي للإجازات بلا أجر">!</em>`:''}${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}<button class="ed" title="تعديل" onclick="event.stopPropagation();empForm('${p.id}')">${ic('edit')}</button><button class="ed dng" title="حذف" onclick="event.stopPropagation();nd('${p.id}')">${ic('trash')}</button><div class="cacts">${commBtns(p,0)}<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${p.id}')">${ic('cal')}</button></div></div>`},
    none=t=>`<div class="emp" style="padding:30px 10px">${t}</div>`;
   let curList=[];
   const renderList=(list,emptyMsg)=>{
