@@ -1896,7 +1896,7 @@ function profile(){
   // Leaves report across all 6 types for the selected month & year
   const mPre=`${U.py2}-${pad(U.pm2+1)}-`,evM=evalAnnualLeaves(p.id,U.py2);
   const mlc={paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0};let dm=0;
-  Object.entries(evM.byDay).forEach(([k,info])=>{if(k.startsWith(mPre)){mlc[info.effType]=(mlc[info.effType]||0)+1;if(info.effType==='delay')dm+=info.mins}});
+  Object.entries(evM.byDay).forEach(([k,info])=>{if(k.startsWith(mPre)){const dc=info.dayCounts||{[info.effType]:info.days||1};Object.entries(dc).forEach(([t,c])=>{mlc[t]=(mlc[t]||0)+c});if(info.effType==='delay')dm+=info.mins}});
   const mLvs=leavesInPeriod(U.py2,U.pm2).filter(l=>l.emp===p.id);
   const lvRepCard=`<div class="blk"><div class="bh">${ic('cal')} تقرير الإجازات والغيابات — ${MONTHS[U.pm2]} ${ar(U.py2)}<span style="flex:1"></span>${can('lv','add')?`<button class="ib sm pri" onclick="leaveForm('${p.id}')">${ic('plus')} تسجيل إجازة</button>`:''}</div>
     <div class="lv-rep-grid">${LV.map(v=>`<div class="lv-rep-b"><small>${v[1]}</small><b>${v[0]==='delay'?(mlc.delay?`${ar(mlc.delay)} <small style="display:inline">(${ar(dm)} د)</small>`:'٠'):ar(mlc[v[0]]||0)}</b></div>`).join('')}</div>
@@ -2272,42 +2272,72 @@ function eachDay(from,to,fn){
   const d=pdate(from),end=pdate(to);let guard=0;
   while(d<=end&&guard++<400){fn(dk(d));d.setDate(d.getDate()+1)}
 }
+const LEAVE_3DAY_TYPES=new Set(['paid','unpaid','paidsub','unpaidsub','absence']);
+function empLeaveWeight(empOrId,leaveType){
+  if(!LEAVE_3DAY_TYPES.has(leaveType))return 1;
+  const e=typeof empOrId==='object'?empOrId:S.nurses.find(x=>x.id===empOrId);
+  const st=String(e&&e.shiftType||'').trim();
+  if(!st||st==='إداري')return 1;
+  if(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'))return 3;
+  return 1;
+}
 function evalAnnualLeaves(empId,year){
-  const caps=empCaps(empId),yPre=String(year)+'-';
+  const caps=empCaps(empId),yPre=String(year)+'-',empObj=S.nurses.find(x=>x.id===empId);
   const res={empId,year,maxPaid:caps.maxPaid,maxUnpaid:caps.maxUnpaid,caps,usedPaid:0,usedUnpaid:0,usedAbsence:0,usedDelay:0,delayMins:0,convToUnpaid:0,convToAbsence:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},byDay:{},byLeave:{},alert:false};
   const lvs=S.leaves.filter(l=>l.emp===empId&&(l.from.startsWith(yPre)||l.to.startsWith(yPre)||(l.from<yPre+'01-01'&&l.to>=yPre+'01-01'))).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:(a.ts||0)-(b.ts||0));
   lvs.forEach(l=>{
-    const bl={totalDays:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
+    const w=empLeaveWeight(empObj,l.type);
+    const bl={totalDays:0,rawDays:0,weight:w,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
     res.byLeave[l.id]=bl;
     eachDay(l.from,l.to,k=>{
       if(!k.startsWith(yPre))return;
-      bl.totalDays++;
+      bl.rawDays++;
+      const dayCounts={};
       let eff=l.type,conv='';
-      if(l.type==='paid'||l.type==='paidsub'){
-        if(res.usedPaid<caps.maxPaid){res.usedPaid++}
-        else{
-          const up=l.type==='paidsub'?'unpaidsub':'unpaid';
-          if(res.usedUnpaid<caps.maxUnpaid){eff=up;res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;conv='to_unpaid'}
-          else{eff='absence';res.usedAbsence++;res.convToUnpaid++;res.convToAbsence++;bl.convToUnpaid++;bl.convToAbsence++;conv='to_absence'}
-        }
-      }else if(l.type==='unpaid'||l.type==='unpaidsub'){
-        if(res.usedUnpaid<caps.maxUnpaid){res.usedUnpaid++}
-        else{eff='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;conv='to_absence'}
-      }else if(l.type==='absence'){
-        res.usedAbsence++;
-      }else if(l.type==='delay'){
+      if(l.type==='delay'){
+        bl.totalDays++;
         res.usedDelay++;res.delayMins+=(+l.mins||0);
-      }else if(l.type==='sick'){if((res.counts.sick||0)>=caps.maxSick){if(res.usedUnpaid<caps.maxUnpaid){eff='unpaid';res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;conv='to_unpaid'}else{eff='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;conv='to_absence'}}}else if(['mat1','mat2','mat3','mat_ext'].includes(l.type)){
-        const capKey=l.type==='mat1'?'maxMat1':l.type==='mat2'?'maxMat2':l.type==='mat3'?'maxMat3':'maxMatExt';
-        const cap=caps[capKey]||0;
-        if((res.counts[l.type]||0)>=cap){
-          if(res.usedUnpaid<caps.maxUnpaid){eff='unpaid';res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;conv='to_unpaid'}
-          else{eff='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;conv='to_absence'}
+        res.counts.delay=(res.counts.delay||0)+1;
+        bl.counts.delay=(bl.counts.delay||0)+1;
+        dayCounts.delay=1;
+      }else{
+        for(let u=0;u<w;u++){
+          bl.totalDays++;
+          let ue=l.type,uc='';
+          if(l.type==='paid'||l.type==='paidsub'){
+            if(res.usedPaid<caps.maxPaid){res.usedPaid++}
+            else{
+              const up=l.type==='paidsub'?'unpaidsub':'unpaid';
+              if(res.usedUnpaid<caps.maxUnpaid){ue=up;res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;uc='to_unpaid'}
+              else{ue='absence';res.usedAbsence++;res.convToUnpaid++;res.convToAbsence++;bl.convToUnpaid++;bl.convToAbsence++;uc='to_absence'}
+            }
+          }else if(l.type==='unpaid'||l.type==='unpaidsub'){
+            if(res.usedUnpaid<caps.maxUnpaid){res.usedUnpaid++}
+            else{ue='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;uc='to_absence'}
+          }else if(l.type==='absence'){
+            res.usedAbsence++;
+          }else if(l.type==='sick'){
+            if((res.counts.sick||0)>=caps.maxSick){
+              if(res.usedUnpaid<caps.maxUnpaid){ue='unpaid';res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;uc='to_unpaid'}
+              else{ue='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;uc='to_absence'}
+            }
+          }else if(['mat1','mat2','mat3','mat_ext'].includes(l.type)){
+            const capKey=l.type==='mat1'?'maxMat1':l.type==='mat2'?'maxMat2':l.type==='mat3'?'maxMat3':'maxMatExt';
+            const cap=caps[capKey]||0;
+            if((res.counts[l.type]||0)>=cap){
+              if(res.usedUnpaid<caps.maxUnpaid){ue='unpaid';res.usedUnpaid++;res.convToUnpaid++;bl.convToUnpaid++;uc='to_unpaid'}
+              else{ue='absence';res.usedAbsence++;res.convToAbsence++;bl.convToAbsence++;uc='to_absence'}
+            }
+          }
+          res.counts[ue]=(res.counts[ue]||0)+1;
+          bl.counts[ue]=(bl.counts[ue]||0)+1;
+          dayCounts[ue]=(dayCounts[ue]||0)+1;
+          if(uc==='to_absence'||ue==='absence'){eff='absence';if(uc)conv=uc}
+          else if(uc==='to_unpaid'&&conv!=='to_absence'){eff=ue;conv=uc}
+          else if(u===0){eff=ue;conv=uc}
         }
       }
-      res.counts[eff]=(res.counts[eff]||0)+1;
-      bl.counts[eff]=(bl.counts[eff]||0)+1;
-      res.byDay[k]={leave:l,id:l.id,emp:l.emp,origType:l.type,type:eff,effType:eff,converted:conv,sub:eff==='absence'?'':(l.sub||''),subName:eff==='absence'?'':(l.subName||''),mins:+l.mins||0};
+      res.byDay[k]={leave:l,id:l.id,emp:l.emp,origType:l.type,type:eff,effType:eff,converted:conv,days:l.type==='delay'?1:w,dayCounts,sub:eff==='absence'?'':(l.sub||''),subName:eff==='absence'?'':(l.subName||''),mins:+l.mins||0};
     });
   });
   res.alert=(res.usedUnpaid>=caps.maxUnpaid&&res.usedUnpaid>0)||res.convToAbsence>0;
@@ -2374,7 +2404,7 @@ function stats(P){
     Object.entries(ev.byDay).forEach(([k,info])=>{
       if(!k.startsWith(mPre))return;
       const o=g(id);
-      o.lv[info.effType]=(o.lv[info.effType]||0)+1;
+      const _dc=info.dayCounts||{[info.effType]:info.days||1};Object.entries(_dc).forEach(([t,c])=>{o.lv[t]=(o.lv[t]||0)+c});
       if(info.effType==='delay'&&info.mins>0){
         o.delayMins+=info.mins;
         if(o.daily[k]){const ded=Math.min(o.daily[k],info.mins);o.daily[k]-=ded;o.h=Math.max(0,o.h-ded)}
@@ -2467,14 +2497,15 @@ function filterLvEmp(val){
 function lvBalHint(){
   const e=document.getElementById('lv_e')?.value,f=document.getElementById('lv_f')?.value,box=document.getElementById('lv_bal');
   if(!e||!box)return;
-  const yr=f?+f.slice(0,4):now.getFullYear(),ev=evalAnnualLeaves(e,yr);
-  box.innerHTML=`رصيد ${ar(yr)}: بأجر <b>${ar(ev.usedPaid)}/${ar(ev.maxPaid)}</b> · بلا أجر <b>${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)}</b>${ev.alert?' <em class="bdg dng">⚠ بلغ/تجاوز حد بلا أجر</em>':''}`;
+  const yr=f?+f.slice(0,4):now.getFullYear(),ev=evalAnnualLeaves(e,yr),t=gv('lv_t')||'paid',wt=empLeaveWeight(e,t);
+  box.innerHTML=`رصيد ${ar(yr)}: بأجر <b>${ar(ev.usedPaid)}/${ar(ev.maxPaid)}</b> · بلا أجر <b>${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)}</b>${wt>1?` <small style="color:var(--pd)">(اليوم الواحد = ${ar(wt)} أيام)</small>`:''}${ev.alert?' <em class="bdg dng">⚠ بلغ/تجاوز حد بلا أجر</em>':''}`;
 }
 function lvT(){
   const t=gv('lv_t'),meta=LV.find(x=>x[0]===t);
   const sw=document.getElementById('lv_sw'),mw=document.getElementById('lv_mw');
   if(sw)sw.style.display=meta&&meta[2]?'block':'none';
   if(mw)mw.style.display=t==='delay'?'block':'none';
+  lvBalHint();
 }
 function leaveSave(editId){
   const e=gv('lv_e'),t=gv('lv_t'),f=gv('lv_f'),to=gv('lv_to'),need=LV.find(x=>x[0]===t)[2],sbRaw=need?gv('lv_s'):'',isExt=sbRaw==='__ext',sb=isExt?'':sbRaw,sbName=isExt?gv('lv_sx').trim():'',mins=t==='delay'?Math.max(1,+gv('lv_m')||15):0,note=gv('lv_n').trim(),er=document.getElementById('lv_err');
@@ -2608,7 +2639,7 @@ function leavesBody(){
     const mIdx=mo==='all'?now.getMonth():+mo,mPre=`${yr}-${pad(mIdx+1)}-`;
     const rows=emps.map(e=>{
       const ev=evalAnnualLeaves(e.id,yr),mc={paid:0,unpaid:0,paidsub:0,unpaidsub:0,absence:0,delay:0};let dm=0;
-      Object.entries(ev.byDay).forEach(([k,info])=>{if(!k.startsWith(mPre))return;mc[info.effType]=(mc[info.effType]||0)+1;if(info.effType==='delay')dm+=info.mins});
+      Object.entries(ev.byDay).forEach(([k,info])=>{if(!k.startsWith(mPre))return;const dc=info.dayCounts||{[info.effType]:info.days||1};Object.entries(dc).forEach(([t,c])=>{mc[t]=(mc[t]||0)+c});if(info.effType==='delay')dm+=info.mins});
       const totOff=mc.paid+mc.unpaid+mc.paidsub+mc.unpaidsub+mc.absence;
       const prog=S.programs.find(p=>p.y===yr&&p.m===mIdx&&recCat(p)===e.cat);
       const stP=prog?stats(prog)[e.id]:null;
