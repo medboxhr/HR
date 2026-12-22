@@ -2273,21 +2273,39 @@ function eachDay(from,to,fn){
   while(d<=end&&guard++<400){fn(dk(d));d.setDate(d.getDate()+1)}
 }
 const LEAVE_3DAY_TYPES=new Set(['paid','unpaid','paidsub','unpaidsub','absence']);
-function empLeaveWeight(empOrId,leaveType){
-  if(!LEAVE_3DAY_TYPES.has(leaveType))return 1;
+const LEAVE_SHIFT_MODES=[
+  ['admin','إداري (يوم واحد)',1],
+  ['shift','مناوبة (٣ أيام)',3],
+  ['h30','نظام ٣٠ ساعة (٤ أيام)',4],
+  ['cum','نظام التجميعي - مناوبة لأكثر من يوم (٣ أيام/مناوبة)',3]
+];
+const lvShiftModeName=k=>(LEAVE_SHIFT_MODES.find(x=>x[0]===k)||LEAVE_SHIFT_MODES[0])[1];
+function empDefaultShiftMode(empOrId){
   const e=typeof empOrId==='object'?empOrId:S.nurses.find(x=>x.id===empOrId);
   const st=String(e&&e.shiftType||'').trim();
-  if(!st||st==='إداري')return 1;
-  if(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'))return 3;
+  if(!st||st==='إداري')return 'admin';
+  if(st.includes('٣٠')||st.includes('30'))return 'h30';
+  if(st.includes('تجميع'))return 'cum';
+  if(st==='مناوبات'||st.includes('مناوب'))return 'shift';
+  return 'admin';
+}
+function leaveWeightFor(mode,leaveType){
+  if(!LEAVE_3DAY_TYPES.has(leaveType))return 1;
+  if(mode==='h30')return 4;
+  if(mode==='shift'||mode==='cum')return 3;
   return 1;
+}
+function empLeaveWeight(empOrId,leaveType){
+  return leaveWeightFor(empDefaultShiftMode(empOrId),leaveType);
 }
 function evalAnnualLeaves(empId,year){
   const caps=empCaps(empId),yPre=String(year)+'-',empObj=S.nurses.find(x=>x.id===empId);
   const res={empId,year,maxPaid:caps.maxPaid,maxUnpaid:caps.maxUnpaid,caps,usedPaid:0,usedUnpaid:0,usedAbsence:0,usedDelay:0,delayMins:0,convToUnpaid:0,convToAbsence:0,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},byDay:{},byLeave:{},alert:false};
   const lvs=S.leaves.filter(l=>l.emp===empId&&(l.from.startsWith(yPre)||l.to.startsWith(yPre)||(l.from<yPre+'01-01'&&l.to>=yPre+'01-01'))).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:(a.ts||0)-(b.ts||0));
   lvs.forEach(l=>{
-    const w=empLeaveWeight(empObj,l.type);
-    const bl={totalDays:0,rawDays:0,weight:w,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
+    const sm=l.shiftMode||empDefaultShiftMode(empObj);
+    const w=leaveWeightFor(sm,l.type);
+    const bl={totalDays:0,rawDays:0,weight:w,shiftMode:sm,counts:{paid:0,unpaid:0,paidsub:0,unpaidsub:0,sick:0,mat1:0,mat2:0,mat3:0,mat_ext:0,absence:0,delay:0},convToUnpaid:0,convToAbsence:0};
     res.byLeave[l.id]=bl;
     eachDay(l.from,l.to,k=>{
       if(!k.startsWith(yPre))return;
@@ -2466,11 +2484,12 @@ function leaveForm(emp,editId){if(!guard('lv',editId?'edit':'add'))return;
   window._lvSt=st;
   const o=x=>`<option value="${x.id}" ${x.id===selEmp?'selected':''}>#${ar(x.no)} ${esc(x.name)} (${catName(x.cat)})</option>`;
   modal(`<h3>${ex?'تعديل سجل إجازة / غياب':'تسجيل إجازة / غياب / تأخير'}</h3><div class="fg">
-   <div class="w"><label>العنصر <i>*</i></label><div class="lv-pick"><select id="lv_e" onchange="lvBalHint()">${st.map(o).join('')}</select><button type="button" class="ib sq" id="lv_sb" title="بحث عن عنصر" aria-label="بحث عن عنصر" onclick="togLvSearch()">${ic('search')}</button></div><input id="lv_q" placeholder="ابحث بالاسم أو رقم السجل أو الموبايل…" style="display:none;margin-top:6px" oninput="filterLvEmp(this.value)"></div>
+   <div class="w"><label>العنصر <i>*</i></label><div class="lv-pick"><select id="lv_e" onchange="lvEmpChg(${ex?1:0})">${st.map(o).join('')}</select><button type="button" class="ib sq" id="lv_sb" title="بحث عن عنصر" aria-label="بحث عن عنصر" onclick="togLvSearch()">${ic('search')}</button></div><input id="lv_q" placeholder="ابحث بالاسم أو رقم السجل أو الموبايل…" style="display:none;margin-top:6px" oninput="filterLvEmp(this.value)"></div>
    <div class="w" id="lv_bal" style="font-size:12px;color:var(--pd);margin-top:4px"></div>
    <div class="w"><label>النوع <i>*</i></label><select id="lv_t" onchange="lvT()">${LV.map(x=>`<option value="${x[0]}" ${(ex&&ex.type===x[0])?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+   <div class="w"><label>نوع الدوام <i>*</i></label><select id="lv_sh" onchange="lvBalHint()">${LEAVE_SHIFT_MODES.map(m=>`<option value="${m[0]}" ${((ex&&ex.shiftMode)?ex.shiftMode:empDefaultShiftMode(selEmp))===m[0]?'selected':''}>${m[1]}</option>`).join('')}</select></div>
    <div><label>من تاريخ</label><input type="date" id="lv_f" value="${defDate}" onchange="lvBalHint()"></div>
-   <div><label>إلى تاريخ</label><input type="date" id="lv_to" value="${ex?ex.to:defDate}"></div>
+   <div><label>إلى تاريخ</label><input type="date" id="lv_to" value="${ex?ex.to:defDate}" onchange="lvBalHint()"></div>
    <div class="w" id="lv_sw" style="display:none"><label>البديل <i>*</i></label><select id="lv_s" onchange="document.getElementById('lv_sx').style.display=this.value==='__ext'?'block':'none'"><option value="">— اختر —</option><option value="__ext" ${ex&&!ex.sub&&ex.subName?'selected':''}>+ كتابة اسم بديل من خارج القائمة…</option>${byName(S.nurses).map(x=>`<option value="${x.id}" ${ex&&ex.sub===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
      <input id="lv_sx" placeholder="اكتب اسم البديل…" value="${esc(ex&&!ex.sub?(ex.subName||''):'')}" style="display:${ex&&!ex.sub&&ex.subName?'block':'none'};margin-top:6px"></div>
    <div class="w" id="lv_mw" style="display:none"><label>مدة التأخير (بالدقائق)</label><input type="number" id="lv_m" min="1" max="720" value="${ex&&ex.mins?ex.mins:30}"></div>
@@ -2494,11 +2513,19 @@ function filterLvEmp(val){
   sel.innerHTML=flt.map(x=>`<option value="${x.id}" ${x.id===pick?'selected':''}>#${ar(x.no)} ${esc(x.name)} (${catName(x.cat)})</option>`).join('');
   lvBalHint();
 }
+function lvEmpChg(isEdit){
+  const e=document.getElementById('lv_e')?.value,sh=document.getElementById('lv_sh');
+  if(!isEdit&&e&&sh)sh.value=empDefaultShiftMode(e);
+  lvBalHint();
+}
 function lvBalHint(){
-  const e=document.getElementById('lv_e')?.value,f=document.getElementById('lv_f')?.value,box=document.getElementById('lv_bal');
+  const e=document.getElementById('lv_e')?.value,f=document.getElementById('lv_f')?.value,to=document.getElementById('lv_to')?.value||f,box=document.getElementById('lv_bal');
   if(!e||!box)return;
-  const yr=f?+f.slice(0,4):now.getFullYear(),ev=evalAnnualLeaves(e,yr),t=gv('lv_t')||'paid',wt=empLeaveWeight(e,t);
-  box.innerHTML=`رصيد ${ar(yr)}: بأجر <b>${ar(ev.usedPaid)}/${ar(ev.maxPaid)}</b> · بلا أجر <b>${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)}</b>${wt>1?` <small style="color:var(--pd)">(اليوم الواحد = ${ar(wt)} أيام)</small>`:''}${ev.alert?' <em class="bdg dng">⚠ بلغ/تجاوز حد بلا أجر</em>':''}`;
+  const yr=f?+f.slice(0,4):now.getFullYear(),ev=evalAnnualLeaves(e,yr),t=gv('lv_t')||'paid',sm=gv('lv_sh')||empDefaultShiftMode(e),wt=leaveWeightFor(sm,t);
+  let raw=0;if(f&&to&&to>=f)eachDay(f,to,()=>{raw++});
+  const calc=t==='delay'?0:raw*wt;
+  const calcHtml=(t!=='delay'&&raw>0)?` · المحتسب: <b>${ar(calc)} يوم</b>${wt>1?` <small style="color:var(--pd)">(${ar(raw)} × ${ar(wt)})</small>`:''}`:'';
+  box.innerHTML=`رصيد ${ar(yr)}: بأجر <b>${ar(ev.usedPaid)}/${ar(ev.maxPaid)}</b> · بلا أجر <b>${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)}</b>${calcHtml}${ev.alert?' <em class="bdg dng">⚠ بلغ/تجاوز حد بلا أجر</em>':''}`;
 }
 function lvT(){
   const t=gv('lv_t'),meta=LV.find(x=>x[0]===t);
@@ -2508,14 +2535,14 @@ function lvT(){
   lvBalHint();
 }
 function leaveSave(editId){
-  const e=gv('lv_e'),t=gv('lv_t'),f=gv('lv_f'),to=gv('lv_to'),need=LV.find(x=>x[0]===t)[2],sbRaw=need?gv('lv_s'):'',isExt=sbRaw==='__ext',sb=isExt?'':sbRaw,sbName=isExt?gv('lv_sx').trim():'',mins=t==='delay'?Math.max(1,+gv('lv_m')||15):0,note=gv('lv_n').trim(),er=document.getElementById('lv_err');
+  const e=gv('lv_e'),t=gv('lv_t'),shMode=gv('lv_sh')||empDefaultShiftMode(e),f=gv('lv_f'),to=gv('lv_to'),need=LV.find(x=>x[0]===t)[2],sbRaw=need?gv('lv_s'):'',isExt=sbRaw==='__ext',sb=isExt?'':sbRaw,sbName=isExt?gv('lv_sx').trim():'',mins=t==='delay'?Math.max(1,+gv('lv_m')||15):0,note=gv('lv_n').trim(),er=document.getElementById('lv_err');
   if(!e||!f||!to){er.textContent='أكمل الحقول';return}
   if(to<f){er.textContent='تاريخ النهاية قبل تاريخ البداية';return}
   if(need&&!sb&&!sbName){er.textContent=isExt?'اكتب اسم البديل':'اختر البديل أو اكتب اسماً من خارج القائمة';return}
   if(need&&sb&&sb===e){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
   const id=editId||uid();
-  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,from:f,to:to,sub:sb,subName:sbName,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'all','info');logAudit('edit','lv',`تعديل ${lvName(t)} للعنصر «${nameOf(e)}» (${fmt(f)})`)}
-  else{S.leaves.push({id,emp:e,type:t,from:f,to:to,sub:sb,subName:sbName,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'all','info');logAudit('add','lv',`تسجيل ${lvName(t)} للعنصر «${nameOf(e)}» من ${fmt(f)} إلى ${fmt(to)}`)}
+  if(editId){Object.assign(S.leaves.find(x=>x.id===editId),{emp:e,type:t,shiftMode:shMode,from:f,to:to,sub:sb,subName:sbName,mins,note});pushNotif(`تعديل إجازة (${lvName(t)}) للعنصر ${nameOf(e)}`,'all','info');logAudit('edit','lv',`تعديل ${lvName(t)} للعنصر «${nameOf(e)}» (${fmt(f)})`)}
+  else{S.leaves.push({id,emp:e,type:t,shiftMode:shMode,from:f,to:to,sub:sb,subName:sbName,mins,note,ts:Date.now()});pushNotif(`تسجيل ${lvName(t)} للعنصر ${nameOf(e)} (${fmt(f)})`,'all','info');logAudit('add','lv',`تسجيل ${lvName(t)} للعنصر «${nameOf(e)}» من ${fmt(f)} إلى ${fmt(to)}`)}
   save();closeM();
   const yr=+f.slice(0,4),ev=evalAnnualLeaves(e,yr),bl=ev.byLeave[id];
   render();
@@ -2655,7 +2682,7 @@ function buildMonthlyLeavesHtml(yr,mIdx,emps){
       <tbody>${bodyRows||`<tr><td colspan="${LV.length+6}" style="padding:18px">لا توجد بيانات مطابقة.</td></tr>`}${emps.length?totRow:''}</tbody>
     </table>
     <div style="margin-top:10px;font-size:10px;color:#475569;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
-      <span>ملاحظة: تُحتسب الإجازة (بأجر/بلا أجر مع أو بدون بديل) والغياب للمناوبات ونظام ٣٠ ساعة بـ ٣ أيام لكل مناوبة، ويُعاد حساب المحوَّل لغياب تلقائياً عند تعديل الحدود السنوية.</span>
+      <span>ملاحظة: إداري = ١ يوم · مناوبة = ٣ أيام · نظام ٣٠ ساعة = ٤ أيام · نظام التجميعي = ٣ أيام لكل يوم دوام (مناوبة)، ويُعاد حساب المحوَّل لغياب تلقائياً عند تعديل الحدود السنوية.</span>
       <span>(⚠) تجاوز أو بلغ الحد السنوي بلا أجر</span>
     </div>
   </div>`;
@@ -2664,11 +2691,16 @@ function fmtLeaveDur(emp,lv,bl){
   if(lv.type==='delay')return `${ar(lv.mins||0)} دقيقة`;
   const raw=(bl&&bl.rawDays)||1;
   const tot=(bl&&bl.totalDays)||raw;
+  const sm=(bl&&bl.shiftMode)||lv.shiftMode||empDefaultShiftMode(emp);
   const fmtArDays=n=>n===1?'١ يوم':n===2?'يومان':(n>=3&&n<=10?`${ar(n)} أيام`:`${ar(n)} يوماً`);
   const fmtArShifts=n=>n===1?'١ مناوبة':n===2?'مناوبتان':(n>=3&&n<=10?`${ar(n)} مناوبات`:`${ar(n)} مناوبة`);
-  const st=String(emp&&emp.shiftType||'').trim();
-  const isShift=!!st&&st!=='إداري'&&(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'));
-  if(isShift){
+  if(sm==='h30'){
+    return tot!==raw?`${fmtArShifts(raw)} نظام ٣٠ (${fmtArDays(tot)})`:`${fmtArShifts(raw)} نظام ٣٠`;
+  }
+  if(sm==='cum'){
+    return tot!==raw?`${fmtArShifts(raw)} تجميعي (${fmtArDays(tot)})`:`${fmtArShifts(raw)} تجميعي`;
+  }
+  if(sm==='shift'){
     return tot!==raw?`${fmtArShifts(raw)} (${fmtArDays(tot)})`:fmtArShifts(raw);
   }
   return fmtArDays(tot);
@@ -2735,7 +2767,7 @@ function buildLeaveRecordsHtml(yr,mo,lvs){
       <tbody>${bodyRows||'<tr><td colspan="7" style="padding:18px">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</td></tr>'}${sortedLvs.length?totRow:''}</tbody>
     </table>
     <div style="margin-top:10px;font-size:10px;color:#475569">
-      ملاحظة: يُذكر «مناوبة» لإجازات وغيابات نظام المناوبات ونظام ٣٠ ساعة (تُحتسب كل مناوبة بـ ٣ أيام عند احتساب الرصيد)، و«يوم» للإجازات الإدارية.
+      ملاحظة: إداري = ١ يوم · مناوبة = ٣ أيام · نظام ٣٠ ساعة = ٤ أيام · نظام التجميعي = ٣ أيام لكل يوم دوام (مناوبة).
     </div>
   </div>`;
 }
