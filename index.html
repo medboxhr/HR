@@ -2587,10 +2587,88 @@ function empLimitForm(empId){if(!guard('lv','edit'))return;
 }
 function empLimitSave(empId){
   const e=S.nurses.find(x=>x.id===empId);if(!e)return;
+  const yr=U.ly||now.getFullYear();
+  const prevEv=evalAnnualLeaves(empId,yr);
   LV.forEach(v=>{const el=document.getElementById('el_'+v[3]);if(el){const val=el.value.trim();e[v[3]]=val===''?'':Math.max(0,+val||0)}});
-  pushNotif(`تعديل حدود الإجازات الخاصة لـ ${e.name}`,'all','info');
-  logAudit('edit','lv',`تخصيص حدود الإجازات للعنصر «${e.name}»`);
-  save();closeM();render();toast('تم حفظ الحدود الخاصة للعنصر');
+  const newEv=evalAnnualLeaves(empId,yr);
+  const diffTxt=prevEv.convToAbsence!==newEv.convToAbsence
+    ?` · المحوَّل لغياب (${ar(yr)}): ${ar(newEv.convToAbsence)} يوم (كان ${ar(prevEv.convToAbsence)})`
+    :` · المحوَّل لغياب (${ar(yr)}): ${ar(newEv.convToAbsence)} يوم`;
+  pushNotif(`تعديل حدود الإجازات الخاصة لـ ${e.name}${diffTxt}`,'all','info');
+  logAudit('edit','lv',`تخصيص حدود الإجازات للعنصر «${e.name}»${diffTxt}`);
+  save();closeM();render();toast(`تم حفظ الحدود وإعادة الحساب${diffTxt}`);
+}
+function buildMonthlyLeavesHtml(yr,mIdx,emps){
+  const mPre=`${yr}-${pad(mIdx+1)}-`;
+  const catLbl=U.lcat==='all'?'جميع الفئات':U.lcat==='alerts'?'تنبيهات الحد الأقصى فقط':catName(U.lcat);
+  const nowStr=ar(`${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`);
+  const totals={h:0,off:0,convAbs:0,delayMins:0};
+  LV.forEach(v=>{totals[v[0]]=0});
+  const bodyRows=emps.map((e,idx)=>{
+    const ev=evalAnnualLeaves(e.id,yr),mc={paid:0,unpaid:0,paidsub:0,unpaidsub:0,absence:0,delay:0};let dm=0;
+    Object.entries(ev.byDay).forEach(([k,info])=>{
+      if(!k.startsWith(mPre))return;
+      const dc=info.dayCounts||{[info.effType]:info.days||1};
+      Object.entries(dc).forEach(([t,c])=>{mc[t]=(mc[t]||0)+c});
+      if(info.effType==='delay')dm+=info.mins;
+    });
+    const totOff=(mc.paid||0)+(mc.unpaid||0)+(mc.paidsub||0)+(mc.unpaidsub||0)+(mc.absence||0);
+    const prog=S.programs.find(p=>p.y===yr&&p.m===mIdx&&recCat(p)===e.cat);
+    const stP=prog?stats(prog)[e.id]:null;
+    const hrs=stP?stP.h:0;
+    totals.h+=hrs;totals.off+=totOff;totals.convAbs+=(ev.convToAbsence||0);totals.delayMins+=dm;
+    LV.forEach(v=>{totals[v[0]]+=(mc[v[0]]||0)});
+    const roleShift=[e.role||'',e.shiftType||''].filter(Boolean).join(' · ')||'—';
+    return `<tr>
+      <td>${ar(idx+1)}</td>
+      <td style="text-align:right;font-weight:700">${esc(e.name)}${ev.alert?' <span style="color:#b91c1c;font-size:10px">(⚠)</span>':''}</td>
+      <td style="font-size:10px">${esc(roleShift)}</td>
+      <td>${stP?fH(hrs):'—'}</td>
+      ${LV.map(v=>`<td>${v[0]==='delay'?(mc.delay?`${ar(mc.delay)} (${ar(dm)} د)`:'—'):(mc[v[0]]?ar(mc[v[0]]):'—')}</td>`).join('')}
+      <td style="font-weight:700">${totOff?ar(totOff):'—'}</td>
+      <td style="color:${ev.convToAbsence?'#b91c1c':'inherit'};font-weight:${ev.convToAbsence?'700':'400'}">${ev.convToAbsence?ar(ev.convToAbsence):'—'}</td>
+    </tr>`;
+  }).join('');
+  const totRow=`<tr style="background:#f1f5f9;font-weight:700">
+    <td colspan="3" style="text-align:right">المجموع الكلي (${ar(emps.length)} عنصر)</td>
+    <td>${totals.h?fH(totals.h):'—'}</td>
+    ${LV.map(v=>`<td>${v[0]==='delay'?(totals.delay?`${ar(totals.delay)} (${ar(totals.delayMins)} د)`:'—'):(totals[v[0]]?ar(totals[v[0]]):'—')}</td>`).join('')}
+    <td>${ar(totals.off)}</td>
+    <td>${totals.convAbs?ar(totals.convAbs):'—'}</td>
+  </tr>`;
+  return `<div class="ps-box">
+    <div class="ps-hd">
+      <div class="ps-brand"><b>MedBox. <span class="hr-blk">HR</span></b>${S.facilityName?`<span>${esc(S.facilityName)}</span>`:''}</div>
+      <div class="ps-meta"><b>تاريخ الطباعة:</b> ${nowStr}<br><small>النطاق: ${esc(catLbl)}</small></div>
+    </div>
+    <h2 class="ps-title">التقرير الشهري للإجازات والغيابات — ${MONTHS[mIdx]} ${ar(yr)}</h2>
+    <table class="ps-tbl" style="width:100%;border-collapse:collapse;font-size:10.5px;text-align:center">
+      <thead><tr>
+        <th style="width:28px">#</th>
+        <th style="text-align:right">العنصر</th>
+        <th>الصفة / الدوام</th>
+        <th>ساعات البرنامج</th>
+        ${LV.map(v=>`<th>${v[1]}</th>`).join('')}
+        <th>مجموع الأيام</th>
+        <th>محوَّل لغياب (${ar(yr)})</th>
+      </tr></thead>
+      <tbody>${bodyRows||`<tr><td colspan="${LV.length+6}" style="padding:18px">لا توجد بيانات مطابقة.</td></tr>`}${emps.length?totRow:''}</tbody>
+    </table>
+    <div style="margin-top:10px;font-size:10px;color:#475569;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+      <span>ملاحظة: تُحتسب الإجازة (بأجر/بلا أجر مع أو بدون بديل) والغياب للمناوبات ونظام ٣٠ ساعة بـ ٣ أيام لكل مناوبة، ويُعاد حساب المحوَّل لغياب تلقائياً عند تعديل الحدود السنوية.</span>
+      <span>(⚠) تجاوز أو بلغ الحد السنوي بلا أجر</span>
+    </div>
+  </div>`;
+}
+function printMonthlyLeaves(){
+  const yr=U.ly,mo=U.lm,mIdx=mo==='all'?now.getMonth():+mo,empOnly=isEmpOnly(),me=curEmp();
+  const emps=empOnly?(me?[me]:[]):byName(S.nurses.filter(x=>U.lcat==='all'?true:U.lcat==='alerts'?evalAnnualLeaves(x.id,yr).alert:x.cat===U.lcat));
+  const h=buildMonthlyLeavesHtml(yr,mIdx,emps);
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
+  const ov=modal(`<h3>${ic('print')} معاينة طباعة التقرير الشهري للإجازات والغيابات</h3>
+    <div style="overflow:auto;max-height:65vh">${h}</div>
+    <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
 }
 function leavesHead(){
   const y0=Math.min(now.getFullYear()-3,U.ly),y1=Math.max(now.getFullYear()+2,U.ly),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
@@ -2645,7 +2723,7 @@ function leavesBody(){
       const stP=prog?stats(prog)[e.id]:null;
       return `<tr><td>${esc(e.name)}${ev.alert?' <em class="bdg dng">⚠ تنبيه</em>':''}</td><td>${stP?fH(stP.h):'—'}</td>${LV.map(v=>`<td>${v[0]==='delay'?(mc.delay?`${ar(mc.delay)} (${ar(dm)} د)`:'—'):(mc[v[0]]?ar(mc[v[0]]):'—')}</td>`).join('')}<td><b>${totOff?ar(totOff):'—'}</b></td></tr>`;
     }).join('');
-    content=`<div class="hint" style="padding:8px 14px">التقرير الشهري لشهر <b>${MONTHS[mIdx]} ${ar(yr)}</b> (مرتبط تلقائياً بساعات البرنامج الشهري والتحويل التلقائي للحدود السنوية).</div>
+    content=`<div class="hint" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>التقرير الشهري لشهر <b>${MONTHS[mIdx]} ${ar(yr)}</b> (مرتبط تلقائياً بساعات البرنامج الشهري والتحويل التلقائي للحدود السنوية).</span><button class="ib sm pri" onclick="printMonthlyLeaves()">${ic('print')} طباعة التقرير الشهري</button></div>
       <div class="xs sum"><table style="min-width:860px"><thead><tr><th class="f">العنصر</th><th>ساعات البرنامج</th>${LV.map(v=>`<th>${v[1]}</th>`).join('')}<th>مجموع أيام الغياب/الإجازة</th></tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:20px">لا توجد بيانات.</td></tr>'}</tbody></table></div>`;
   }
   return `<div class="blk"><div class="bh">${ic('cal')} نظام الإجازات · ${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)}</div>
