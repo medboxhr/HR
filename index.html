@@ -449,6 +449,11 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
 .ps-day-hd{text-align:right;font-size:13.5px;font-weight:800;color:#056b80;background:#e0f2fe;border-right:4px solid #0790AC;padding:5px 10px;border-radius:6px;margin-bottom:6px}
 .ps-tbl tr.ps-band td{background:rgba(7,144,172,.16);color:#056b80;font-weight:800;text-align:right;padding:5px 8px}
 .ps-tbl td.ps-sl{background:#f8fafc;color:#475569;font-weight:600;width:86px}
+.ps-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px;padding-top:10px;text-align:center;break-inside:avoid}
+.ps-sig{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#0f172a}
+.ps-sig b{font-size:12.5px}
+.ps-sig .ps-sline{width:80%;height:34px;border-bottom:1.5px dotted #64748b}
+.ps-tbl tr.ps-grp-start td{border-top:1.5px solid #94a3b8}
 @media print{
   body{background:#fff;overflow:visible;padding:0}
   nav,aside,.mh{display:none!important}
@@ -2685,6 +2690,7 @@ function buildMonthlyLeavesHtml(yr,mIdx,emps){
       <span>ملاحظة: إداري = ١ يوم · مناوبة = ٣ أيام · نظام ٣٠ ساعة = ٤ أيام · نظام التجميعي = ٣ أيام لكل يوم دوام (مناوبة)، ويُعاد حساب المحوَّل لغياب تلقائياً عند تعديل الحدود السنوية.</span>
       <span>(⚠) تجاوز أو بلغ الحد السنوي بلا أجر</span>
     </div>
+    ${leaveReportSigsHtml()}
   </div>`;
 }
 function fmtLeaveDur(emp,lv,bl){
@@ -2705,47 +2711,63 @@ function fmtLeaveDur(emp,lv,bl){
   }
   return fmtArDays(tot);
 }
+const leaveReportSigsHtml=()=>`<div class="ps-sigs">
+  <div class="ps-sig"><b>توقيع رئيس التمريض</b><div class="ps-sline"></div></div>
+  <div class="ps-sig"><b>توقيع المدير الإداري</b><div class="ps-sline"></div></div>
+  <div class="ps-sig"><b>توقيع مدير المشفى</b><div class="ps-sline"></div></div>
+</div>`;
 function buildLeaveRecordsHtml(yr,mo,lvs){
   const periodLbl=mo==='all'?`سنة ${ar(yr)}`:`${MONTHS[+mo]} ${ar(yr)}`;
   const catLbl=U.lcat==='all'?'جميع الفئات':U.lcat==='alerts'?'تنبيهات الحد الأقصى فقط':catName(U.lcat);
   const nowStr=ar(`${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`);
   let sumDays=0,sumShifts=0,sumAdminDays=0;
   const sortedLvs=[...lvs].sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:(a.ts||0)-(b.ts||0));
-  const bodyRows=sortedLvs.map((l,idx)=>{
-    const emp=S.nurses.find(x=>x.id===l.emp);
-    const ev=evalAnnualLeaves(l.emp,yr);
-    const bl=ev.byLeave[l.id]||{rawDays:1,totalDays:1,convToUnpaid:0,convToAbsence:0};
-    const st=String(emp&&emp.shiftType||'').trim();
-    const isShift=!!st&&st!=='إداري'&&(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'));
-    if(l.type!=='delay'){
-      sumDays+=(bl.totalDays||0);
-      if(isShift)sumShifts+=(bl.rawDays||1);
-      else sumAdminDays+=(bl.totalDays||1);
-    }
-    const convNote=bl.convToAbsence
-      ?`<br><small style="color:#b91c1c;font-weight:700">حُوِّل ${ar(bl.convToAbsence)} يوم إلى غياب</small>`
-      :bl.convToUnpaid
-      ?`<br><small style="color:#b45309;font-weight:700">حُوِّل ${ar(bl.convToUnpaid)} يوم إلى بلا أجر</small>`
-      :'';
-    const dtStr=`${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}`;
-    const subStr=subLabel(l)||'—';
-    const durStr=fmtLeaveDur(emp,l,bl);
-    return `<tr>
-      <td>${ar(idx+1)}</td>
-      <td style="text-align:right;font-weight:700">${esc(nameOf(l.emp))}</td>
-      <td>${esc((emp&&emp.role)||'—')}</td>
-      <td style="white-space:nowrap">${dtStr}</td>
-      <td>${esc(lvName(l.type))}${convNote}</td>
-      <td>${esc(subStr)}</td>
-      <td style="font-weight:700;white-space:nowrap">${durStr}</td>
-    </tr>`;
+  const grpMap=new Map();
+  sortedLvs.forEach(l=>{
+    if(!grpMap.has(l.emp))grpMap.set(l.emp,[]);
+    grpMap.get(l.emp).push(l);
+  });
+  const empGroups=[...grpMap.entries()].sort((a,b)=>nameOf(a[0]).localeCompare(nameOf(b[0]),'ar'));
+  const bodyRows=empGroups.map(([empId,arr],gIdx)=>{
+    const emp=S.nurses.find(x=>x.id===empId);
+    const ev=evalAnnualLeaves(empId,yr);
+    const rs=arr.length;
+    return arr.map((l,lIdx)=>{
+      const bl=ev.byLeave[l.id]||{rawDays:1,totalDays:1,convToUnpaid:0,convToAbsence:0};
+      const sm=bl.shiftMode||l.shiftMode||empDefaultShiftMode(emp);
+      const isShift=sm==='shift'||sm==='h30'||sm==='cum';
+      if(l.type!=='delay'){
+        sumDays+=(bl.totalDays||0);
+        if(isShift)sumShifts+=(bl.rawDays||1);
+        else sumAdminDays+=(bl.totalDays||1);
+      }
+      const convNote=bl.convToAbsence
+        ?`<br><small style="color:#b91c1c;font-weight:700">حُوِّل ${ar(bl.convToAbsence)} يوم إلى غياب</small>`
+        :bl.convToUnpaid
+        ?`<br><small style="color:#b45309;font-weight:700">حُوِّل ${ar(bl.convToUnpaid)} يوم إلى بلا أجر</small>`
+        :'';
+      const dtStr=l.to&&l.to!==l.from?`${fmt(l.from)}<br><small style="color:#475569">إلى ${fmt(l.to)}</small>`:`${fmt(l.from)}`;
+      const subStr=subLabel(l)||'—';
+      const durStr=fmtLeaveDur(emp,l,bl);
+      const cls=lIdx===0&&gIdx>0?' class="ps-grp-start"':'';
+      const headCells=lIdx===0
+        ?`<td rowspan="${rs}" style="vertical-align:middle">${ar(gIdx+1)}</td><td rowspan="${rs}" style="text-align:right;font-weight:700;vertical-align:middle">${esc(nameOf(empId))}</td><td rowspan="${rs}" style="vertical-align:middle">${esc((emp&&emp.role)||'—')}</td>`
+        :'';
+      return `<tr${cls}>
+        ${headCells}
+        <td style="white-space:nowrap;line-height:1.4">${dtStr}</td>
+        <td>${esc(lvName(l.type))}${convNote}</td>
+        <td>${esc(subStr)}</td>
+        <td style="font-weight:700;white-space:nowrap">${durStr}</td>
+      </tr>`;
+    }).join('');
   }).join('');
   const totSummary=[];
   if(sumShifts)totSummary.push(`${ar(sumShifts)} مناوبة`);
   if(sumAdminDays)totSummary.push(`${ar(sumAdminDays)} يوم إداري`);
   const totStr=`${ar(sumDays)} يوم${totSummary.length?` (${totSummary.join(' · ')})`:''}`;
   const totRow=`<tr style="background:#f1f5f9;font-weight:700">
-    <td colspan="6" style="text-align:right">الإجمالي (${ar(sortedLvs.length)} سجل)</td>
+    <td colspan="6" style="text-align:right">الإجمالي (${ar(empGroups.length)} عنصر · ${ar(sortedLvs.length)} سجل)</td>
     <td style="white-space:nowrap">${totStr}</td>
   </tr>`;
   return `<div class="ps-box">
@@ -2769,6 +2791,7 @@ function buildLeaveRecordsHtml(yr,mo,lvs){
     <div style="margin-top:10px;font-size:10px;color:#475569">
       ملاحظة: إداري = ١ يوم · مناوبة = ٣ أيام · نظام ٣٠ ساعة = ٤ أيام · نظام التجميعي = ٣ أيام لكل يوم دوام (مناوبة).
     </div>
+    ${leaveReportSigsHtml()}
   </div>`;
 }
 function printLeaveRecords(){
