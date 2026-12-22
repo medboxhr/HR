@@ -193,6 +193,28 @@ aside{transition:width .25s}
 .menu.on{display:block}
 .menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:right;border:0;background:transparent;padding:8px 10px;border-radius:8px;font:inherit;font-size:13px}
 .menu button:hover{background:var(--pl)}.menu button.on{background:var(--pl);color:var(--pd);font-weight:700}
+#sm{min-width:215px;max-width:270px;max-height:70vh;overflow-y:auto}
+.sm-flt{margin-top:4px;padding:6px 6px 4px;border-top:1px solid rgba(7,144,172,.15);display:flex;flex-direction:column;gap:6px}
+.sm-fh{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:var(--pd)}
+.sm-clr{border:0;background:var(--pl);color:var(--pd);font:inherit;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer;width:auto!important}
+.sm-clr:hover{background:var(--p);color:#fff}
+.sm-grp{display:flex;flex-direction:column;gap:2px}
+.sm-gt{font-size:10.5px;font-weight:700;color:var(--mu);padding:2px 4px}
+.sm-chk{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:7px;font-size:12px;cursor:pointer;user-select:none}
+.sm-chk:hover{background:var(--pl)}
+.sm-chk input{width:14px;height:14px;accent-color:var(--p);cursor:pointer;flex-shrink:0;margin:0}
+.sm-chk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-chk b{font-size:11px;color:var(--mu);font-weight:600}
+.srt-btn{position:relative}
+.srt-dot{position:absolute;top:4px;left:4px;width:7px;height:7px;border-radius:50%;background:var(--p);border:1.5px solid #fff}
+.dgrp-h{margin-top:8px;padding:4px 8px;border-radius:9px;background:rgba(7,144,172,.1);font-weight:700;color:var(--pd);font-size:12px}
+.dgrp-c{background:var(--p);color:#fff;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700}
+.dsum{display:flex;flex-direction:column;gap:4px;padding:5px 8px;margin:2px 0 4px;border-radius:9px;background:rgba(255,255,255,.55);border:1px solid rgba(7,144,172,.14);font-size:10.5px;line-height:1.45}
+.dsum-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px}
+.dsum-t{color:var(--pd);font-weight:700;white-space:nowrap}
+.dsum-i{color:var(--tx);white-space:normal}
+.dsum-i b{color:var(--pd);font-weight:700}
+.dsum-i small{color:var(--mu);font-size:10px;font-weight:500}
 .cr{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--pd);border-bottom:1px solid rgba(255,255,255,.6)}
 aside.c{display:none}
 .pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:14px}
@@ -467,7 +489,7 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
   <!-- 3) قائمة العرض الجانبية: أقسام المشفى -->
   <aside class="glass c" id="side">
     <div class="sh" id="sh"><button class="ib sq" id="bT" title="إخفاء / إظهار القائمة الجانبية" aria-label="القائمة الجانبية" onclick="togSide()"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <div class="srt off" id="srt"><button class="ib sq" title="ترتيب" onclick="togSort(event)"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14m0 0-3-3m3 3 3-3M16 19V5m0 0-3 3m3-3 3 3"/></svg></button><div class="menu" id="sm"></div></div>
+      <div class="srt off" id="srt"><button class="ib sq srt-btn" title="ترتيب" onclick="togSort(event)"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14m0 0-3-3m3 3 3-3M16 19V5m0 0-3 3m3-3 3 3"/></svg><span class="srt-dot" id="srtDot" style="display:none"></span></button><div class="menu" id="sm"></div></div>
       <button class="ib sq off" id="selBtn" title="تحديد / تحديد الكل" aria-label="تحديد أو تحديد الكل" onclick="togSelectMode()"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></button>
       <div class="sx off" id="sx"><button class="ib sq" title="بحث" onclick="togSearch()"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg></button><input id="q" placeholder="رقم السجل / الرقم الوطني / الموبايل" oninput="U.q=this.value;renderSide()"></div>
       <div class="sh-end">
@@ -581,7 +603,7 @@ const FB_KEY='hr_fb_cfg_v1',AUTH_KEY='hr_auth_v1';
 const FB_DEF={url:'https://medbox-hr-default-rtdb.firebaseio.com',apiKey:'AIzaSyCeLd-Ki9EaLjADkG7YlTyQY0Bxp-RYHWg',path:'hospital_hr'};
 let FB={url:FB_DEF.url,apiKey:FB_DEF.apiKey,token:'',refreshToken:'',email:'',path:FB_DEF.path,connected:false,lastSync:null};
 try{const fc=JSON.parse(localStorage.getItem(FB_KEY));if(fc){Object.assign(FB,fc);if(!FB.url)FB.url=FB_DEF.url;if(!FB.apiKey)FB.apiKey=FB_DEF.apiKey;if(!FB.path)FB.path=FB_DEF.path}}catch(e){}
-let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth(),showDayHrs:false,pshift:'shift',py2:now.getFullYear(),pm2:now.getMonth(),ppid:'',audAct:'all',audMod:'all',audUser:'all',audSort:'new',audQ:''};
+let U={y:now.getFullYear(),m:now.getMonth(),tab:DAYS.findIndex(d=>d[1]===now.getDay()),dept:'all',view:'home',pedit:false,prev:'home',about:false,stab:'users',user:null,cat:null,q:'',sort:'new',dayRoles:[],dayShifts:[],sel:null,selMode:false,checked:[],hide:true,pc:null,py:now.getFullYear(),pm:now.getMonth(),pid:null,pv:null,pday:null,pwd:null,ptab:'weeks',scope:'all',owd:null,ly:now.getFullYear(),lm:now.getMonth(),lcat:'all',ltab:'records',rtab:'pending',hy:now.getFullYear(),hm:now.getMonth(),showDayHrs:false,pshift:'shift',py2:now.getFullYear(),pm2:now.getMonth(),ppid:'',audAct:'all',audMod:'all',audUser:'all',audSort:'new',audQ:''};
 try{const au=localStorage.getItem(AUTH_KEY);if(au){const f=S.users&&S.users.find(x=>x.id===au);if(f)U.user=f.id}}catch(e){}
 
 function mv(k){U.m+=k;if(U.m>11){U.m=0;U.y++}if(U.m<0){U.m=11;U.y--}render()}
@@ -1568,7 +1590,47 @@ function placeT(){
   if(bm)bm.classList.toggle('off',!U.hide);
 }
 function togSearch(){const sx=document.getElementById('sx'),i=document.getElementById('q'),o=sx.classList.toggle('open');if(o)setTimeout(()=>i.focus(),50);else{i.value='';U.q='';renderSide()}}
-function togSort(e){e.stopPropagation();document.getElementById('scnm').classList.remove('on');const m=document.getElementById('sm');m.innerHTML=SORTS.map(x=>`<button class="${U.sort===x[0]?'on':''}" onclick="U.sort='${x[0]}';renderSide()">${x[1]}</button>`).join('');m.classList.toggle('on')}
+const dayRoleVal=p=>String(p&&p.role||'').trim()||'غير محدد';
+const dayShiftVal=p=>String(p&&p.shiftType||'').trim()||'غير محدد';
+function sortScopePeople(){const q=norm(U.q.trim()),empOnly=isEmpOnly(),mc=myEmpCat();return S.nurses.filter(p=>(!U.cat||p.cat===U.cat)&&(!q||match(p,q))&&!(empOnly&&mc&&p.cat!==mc))}
+function renderSortMenu(){
+  const m=document.getElementById('sm');if(!m)return;
+  let h=SORTS.map(x=>`<button class="${U.sort===x[0]?'on':''}" onclick="setSort('${x[0]}',event)">${x[1]}</button>`).join('');
+  if(U.sort==='day'){
+    const ppl=sortScopePeople();
+    const roleCounts=new Map(),shiftCounts=new Map();
+    ppl.forEach(p=>{const r=dayRoleVal(p),s=dayShiftVal(p);roleCounts.set(r,(roleCounts.get(r)||0)+1);shiftCounts.set(s,(shiftCounts.get(s)||0)+1)});
+    const roles=[...roleCounts.keys()].sort((a,b)=>a==='غير محدد'?1:b==='غير محدد'?-1:a.localeCompare(b,'ar'));
+    const shifts=[...shiftCounts.keys()].sort((a,b)=>a==='غير محدد'?1:b==='غير محدد'?-1:a.localeCompare(b,'ar'));
+    const hasFlt=U.dayRoles.length>0||U.dayShifts.length>0;
+    const mkGrp=(title,kind,items,counts,sel)=>`<div class="sm-grp"><div class="sm-gt">${title}</div>${items.map(v=>`<label class="sm-chk"><input type="checkbox" ${sel.includes(v)?'checked':''} onchange="togDayFilter('${kind}',${JSON.stringify(v).replace(/"/g,'&quot;')},event)"><span>${esc(v)}</span><b>${ar(counts.get(v)||0)}</b></label>`).join('')}</div>`;
+    h+=`<div class="sm-flt" onclick="event.stopPropagation()"><div class="sm-fh"><span>تصفية العرض في كل يوم</span>${hasFlt?`<button class="sm-clr" onclick="clearDayFilters(event)">مسح التحديد</button>`:''}</div>`;
+    if(roles.length)h+=mkGrp('الصفة الوظيفية','role',roles,roleCounts,U.dayRoles);
+    if(shifts.length)h+=mkGrp('نوع الدوام','shift',shifts,shiftCounts,U.dayShifts);
+    if(!roles.length&&!shifts.length)h+=`<div class="sm-gt" style="padding:4px">لا توجد عناصر في النطاق الحالي</div>`;
+    h+=`</div>`;
+  }
+  m.innerHTML=h;
+}
+function setSort(k,e){
+  if(e)e.stopPropagation();
+  U.sort=k;
+  if(k==='day'){renderSortMenu();renderSide();}
+  else{const m=document.getElementById('sm');if(m)m.classList.remove('on');renderSide();}
+}
+function togDayFilter(kind,val,e){
+  if(e)e.stopPropagation();
+  const arr=kind==='role'?U.dayRoles:U.dayShifts;
+  const i=arr.indexOf(val);
+  if(i>=0)arr.splice(i,1);else arr.push(val);
+  renderSortMenu();renderSide();
+}
+function clearDayFilters(e){
+  if(e)e.stopPropagation();
+  U.dayRoles=[];U.dayShifts=[];
+  renderSortMenu();renderSide();
+}
+function togSort(e){e.stopPropagation();document.getElementById('scnm').classList.remove('on');renderSortMenu();document.getElementById('sm').classList.toggle('on')}
 function togScan(e){e.stopPropagation();document.getElementById('sm').classList.remove('on');document.getElementById('scnm').classList.toggle('on')}
 document.addEventListener('click',()=>{document.getElementById('sm').classList.remove('on');document.getElementById('scnm').classList.remove('on')});
 const dayIdx=p=>{const ds=workDaysOf(p);if(!ds.length)return 99;const idxs=ds.map(d=>DAYS.findIndex(x=>x[0]===d)).filter(i=>i>=0);return idxs.length?Math.min(...idxs):99};
@@ -1703,23 +1765,46 @@ function renderSide(){
     return;
   }
   sf.innerHTML='';
-  const q=norm(U.q.trim()),back=`<button class="ib sm" onclick="U.cat=null;U.selMode=false;U.checked=[];render()">${ic('back')}</button>`,
+  const sd=document.getElementById('srtDot');if(sd)sd.style.display=(U.sort==='day'&&(U.dayRoles.length||U.dayShifts.length))?'block':'none';
+  const q=norm(U.q.trim()),back=`<button class="ib sm" onclick="U.cat=null;U.selMode=false;U.checked=[];U.dayRoles=[];U.dayShifts=[];render()">${ic('back')}</button>`,
    item=p=>{const chk=U.checked.includes(p.id),empOnly=isEmpOnly(),mc=myEmpCat(),otherCat=empOnly&&mc&&p.cat!==mc,al=!empOnly&&evalAnnualLeaves(p.id,now.getFullYear()).alert,wds=workDaysOf(p);
      if(otherCat)return `<div class="d" style="cursor:default" onclick="pickPerson('${p.id}')"><span class="n">${esc(p.name)}</span>${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}</div>`;
      return `<div class="d emp-c ${U.sel===p.id?'on':''}" onclick="${U.selMode?`togItemCheck('${p.id}')`:`pickPerson('${p.id}')`}">${U.selMode?`<input type="checkbox" class="chk" ${chk?'checked':''} onclick="togItemCheck('${p.id}',event)" aria-label="تحديد ${esc(p.name)}">`:''}<span class="rno">#${ar(p.no)}</span><span class="nwrap"><span class="n">${esc(p.name)}</span>${wds.length?`<span class="wday" title="${esc(wds.join('، '))}">${esc(wds.join('، '))}</span>`:''}</span>${al?`<em class="bdg dng" title="تنبيه: بلغ أو تجاوز الحد السنوي للإجازات بلا أجر">!</em>`:''}${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}<button class="ed" title="تعديل" onclick="event.stopPropagation();empForm('${p.id}')">${ic('edit')}</button><button class="ed dng" title="حذف" onclick="event.stopPropagation();nd('${p.id}')">${ic('trash')}</button><div class="cacts">${commBtns(p,0)}<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${p.id}')">${ic('cal')}</button></div></div>`},
    none=t=>`<div class="emp" style="padding:30px 10px">${t}</div>`;
   let curList=[];
+  const renderDaySummary=arr=>{
+    const empOnly=isEmpOnly(),mc=myEmpCat();
+    const vis=arr.filter(p=>!(empOnly&&mc&&p.cat!==mc));
+    if(!vis.length)return '';
+    const rMap=new Map(),sMap=new Map();
+    vis.forEach(p=>{
+      const r=dayRoleVal(p),s=dayShiftVal(p);
+      if(!rMap.has(r))rMap.set(r,{c:0,sub:new Map()});
+      const ro=rMap.get(r);ro.c++;ro.sub.set(s,(ro.sub.get(s)||0)+1);
+      if(!sMap.has(s))sMap.set(s,{c:0,sub:new Map()});
+      const so=sMap.get(s);so.c++;so.sub.set(r,(so.sub.get(r)||0)+1);
+    });
+    const sortKeys=m=>[...m.entries()].sort((a,b)=>a[0]==='غير محدد'?1:b[0]==='غير محدد'?-1:a[0].localeCompare(b[0],'ar'));
+    const fmtSub=m=>sortKeys(m).map(([k,c])=>`${esc(k)}: ${ar(c)}`).join('، ');
+    const rHtml=sortKeys(rMap).map(([r,o])=>`<span class="dsum-i"><b>${esc(r)}</b> ${ar(o.c)} <small>(${fmtSub(o.sub)})</small></span>`).join(' · ');
+    const sHtml=sortKeys(sMap).map(([s,o])=>`<span class="dsum-i"><b>${esc(s)}</b> ${ar(o.c)} <small>(${fmtSub(o.sub)})</small></span>`).join(' · ');
+    return `<div class="dsum"><div class="dsum-row"><span class="dsum-t">الصفة الوظيفية:</span>${rHtml}</div><div class="dsum-row"><span class="dsum-t">نوع الدوام:</span>${sHtml}</div></div>`;
+  };
   const renderList=(list,emptyMsg)=>{
     if(!list.length)return none(emptyMsg);
     if(U.sort!=='day')return list.map(item).join('');
+    const hasFlt=U.dayRoles.length>0||U.dayShifts.length>0;
+    const fltList=hasFlt?list.filter(p=>(!U.dayRoles.length||U.dayRoles.includes(dayRoleVal(p)))&&(!U.dayShifts.length||U.dayShifts.includes(dayShiftVal(p)))):list;
+    curList=fltList;
+    if(!fltList.length)return none(`لا توجد عناصر مطابقة للتصفية المحددة<br><button class="ib sm pri" style="margin-top:8px" onclick="clearDayFilters(event)">مسح التصفية</button>`);
     const groups=[];
     DAYS.forEach(d=>{
-      const arr=list.filter(p=>workDaysOf(p).includes(d[0])).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      const arr=fltList.filter(p=>workDaysOf(p).includes(d[0])).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
       if(arr.length)groups.push([d[0],arr]);
     });
-    const unset=list.filter(p=>!workDaysOf(p).some(w=>DAYS.some(d=>d[0]===w))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    const unset=fltList.filter(p=>!workDaysOf(p).some(w=>DAYS.some(d=>d[0]===w))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
     if(unset.length)groups.push(['غير محدد',unset]);
-    return groups.map(([lbl,arr])=>`<div class="cnt" style="margin-top:4px;font-weight:700;color:var(--pd)"><span>${lbl}</span><span>${ar(arr.length)}</span></div>`+arr.map(item).join('')).join('');
+    return groups.map(([lbl,arr])=>`<div class="cnt dgrp-h"><span>${lbl}</span><span class="dgrp-c">${ar(arr.length)}</span></div>${renderDaySummary(arr)}`+arr.map(item).join('')).join('');
   };
   if(q){
     curList=sorted(S.nurses.filter(p=>(!U.cat||p.cat===U.cat)&&match(p,q)));
@@ -1729,7 +1814,7 @@ function renderSide(){
     U.selMode=false;U.checked=[];
     if(sb)sb.classList.remove('pri');
     cr.innerHTML=ic('folder')+' السجلات';
-    el.innerHTML=CATS.map(c=>`<div class="d" onclick="U.cat='${c[0]}';U.selMode=false;U.checked=[];render()"><span class="cat">${ic(c[2])}</span><span class="n">${c[1]}</span><small>${ar(S.nurses.filter(p=>p.cat===c[0]).length)}</small></div>`).join('');
+    el.innerHTML=CATS.map(c=>`<div class="d" onclick="U.cat='${c[0]}';U.selMode=false;U.checked=[];U.dayRoles=[];U.dayShifts=[];render()"><span class="cat">${ic(c[2])}</span><span class="n">${c[1]}</span><small>${ar(S.nurses.filter(p=>p.cat===c[0]).length)}</small></div>`).join('');
   }else{
     curList=sorted(S.nurses.filter(p=>p.cat===U.cat));
     cr.innerHTML=back+` السجلات / ${catName(U.cat)} (${ar(curList.length)})`;
