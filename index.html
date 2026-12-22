@@ -2660,6 +2660,97 @@ function buildMonthlyLeavesHtml(yr,mIdx,emps){
     </div>
   </div>`;
 }
+function fmtLeaveDur(emp,lv,bl){
+  if(lv.type==='delay')return `${ar(lv.mins||0)} دقيقة`;
+  const raw=(bl&&bl.rawDays)||1;
+  const tot=(bl&&bl.totalDays)||raw;
+  const fmtArDays=n=>n===1?'١ يوم':n===2?'يومان':(n>=3&&n<=10?`${ar(n)} أيام`:`${ar(n)} يوماً`);
+  const fmtArShifts=n=>n===1?'١ مناوبة':n===2?'مناوبتان':(n>=3&&n<=10?`${ar(n)} مناوبات`:`${ar(n)} مناوبة`);
+  const st=String(emp&&emp.shiftType||'').trim();
+  const isShift=!!st&&st!=='إداري'&&(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'));
+  if(isShift){
+    return tot!==raw?`${fmtArShifts(raw)} (${fmtArDays(tot)})`:fmtArShifts(raw);
+  }
+  return fmtArDays(tot);
+}
+function buildLeaveRecordsHtml(yr,mo,lvs){
+  const periodLbl=mo==='all'?`سنة ${ar(yr)}`:`${MONTHS[+mo]} ${ar(yr)}`;
+  const catLbl=U.lcat==='all'?'جميع الفئات':U.lcat==='alerts'?'تنبيهات الحد الأقصى فقط':catName(U.lcat);
+  const nowStr=ar(`${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`);
+  let sumDays=0,sumShifts=0,sumAdminDays=0;
+  const sortedLvs=[...lvs].sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:(a.ts||0)-(b.ts||0));
+  const bodyRows=sortedLvs.map((l,idx)=>{
+    const emp=S.nurses.find(x=>x.id===l.emp);
+    const ev=evalAnnualLeaves(l.emp,yr);
+    const bl=ev.byLeave[l.id]||{rawDays:1,totalDays:1,convToUnpaid:0,convToAbsence:0};
+    const st=String(emp&&emp.shiftType||'').trim();
+    const isShift=!!st&&st!=='إداري'&&(st==='مناوبات'||st.includes('مناوب')||st.includes('٣٠')||st.includes('30'));
+    if(l.type!=='delay'){
+      sumDays+=(bl.totalDays||0);
+      if(isShift)sumShifts+=(bl.rawDays||1);
+      else sumAdminDays+=(bl.totalDays||1);
+    }
+    const convNote=bl.convToAbsence
+      ?`<br><small style="color:#b91c1c;font-weight:700">حُوِّل ${ar(bl.convToAbsence)} يوم إلى غياب</small>`
+      :bl.convToUnpaid
+      ?`<br><small style="color:#b45309;font-weight:700">حُوِّل ${ar(bl.convToUnpaid)} يوم إلى بلا أجر</small>`
+      :'';
+    const dtStr=`${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''}`;
+    const subStr=subLabel(l)||'—';
+    const durStr=fmtLeaveDur(emp,l,bl);
+    return `<tr>
+      <td>${ar(idx+1)}</td>
+      <td style="text-align:right;font-weight:700">${esc(nameOf(l.emp))}</td>
+      <td>${esc((emp&&emp.role)||'—')}</td>
+      <td style="white-space:nowrap">${dtStr}</td>
+      <td>${esc(lvName(l.type))}${convNote}</td>
+      <td>${esc(subStr)}</td>
+      <td style="font-weight:700;white-space:nowrap">${durStr}</td>
+    </tr>`;
+  }).join('');
+  const totSummary=[];
+  if(sumShifts)totSummary.push(`${ar(sumShifts)} مناوبة`);
+  if(sumAdminDays)totSummary.push(`${ar(sumAdminDays)} يوم إداري`);
+  const totStr=`${ar(sumDays)} يوم${totSummary.length?` (${totSummary.join(' · ')})`:''}`;
+  const totRow=`<tr style="background:#f1f5f9;font-weight:700">
+    <td colspan="6" style="text-align:right">الإجمالي (${ar(sortedLvs.length)} سجل)</td>
+    <td style="white-space:nowrap">${totStr}</td>
+  </tr>`;
+  return `<div class="ps-box">
+    <div class="ps-hd">
+      <div class="ps-brand"><b>MedBox. <span class="hr-blk">HR</span></b>${S.facilityName?`<span>${esc(S.facilityName)}</span>`:''}</div>
+      <div class="ps-meta"><b>تاريخ الطباعة:</b> ${nowStr}<br><small>النطاق: ${esc(catLbl)}</small></div>
+    </div>
+    <h2 class="ps-title">سجل الإجازات والغيابات — ${periodLbl}</h2>
+    <table class="ps-tbl" style="width:100%;border-collapse:collapse;font-size:11px;text-align:center">
+      <thead><tr>
+        <th style="width:28px">#</th>
+        <th style="text-align:right">الاسم</th>
+        <th>الصفة الوظيفية</th>
+        <th>تاريخ الإجازة</th>
+        <th>نوع الإجازة</th>
+        <th>اسم البديل</th>
+        <th>عدد أيام الإجازة</th>
+      </tr></thead>
+      <tbody>${bodyRows||'<tr><td colspan="7" style="padding:18px">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</td></tr>'}${sortedLvs.length?totRow:''}</tbody>
+    </table>
+    <div style="margin-top:10px;font-size:10px;color:#475569">
+      ملاحظة: يُذكر «مناوبة» لإجازات وغيابات نظام المناوبات ونظام ٣٠ ساعة (تُحتسب كل مناوبة بـ ٣ أيام عند احتساب الرصيد)، و«يوم» للإجازات الإدارية.
+    </div>
+  </div>`;
+}
+function printLeaveRecords(){
+  const yr=U.ly,mo=U.lm,empOnly=isEmpOnly(),me=curEmp();
+  const emps=empOnly?(me?[me]:[]):byName(S.nurses.filter(x=>U.lcat==='all'?true:U.lcat==='alerts'?evalAnnualLeaves(x.id,yr).alert:x.cat===U.lcat));
+  const empSet=new Set(emps.map(x=>x.id));
+  const lvs=leavesInPeriod(yr,mo).filter(l=>empSet.has(l.emp));
+  const h=buildLeaveRecordsHtml(yr,mo,lvs);
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
+  const ov=modal(`<h3>${ic('print')} معاينة طباعة سجل الإجازات والغيابات</h3>
+    <div style="overflow:auto;max-height:65vh">${h}</div>
+    <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
+}
 function printMonthlyLeaves(){
   const yr=U.ly,mo=U.lm,mIdx=mo==='all'?now.getMonth():+mo,empOnly=isEmpOnly(),me=curEmp();
   const emps=empOnly?(me?[me]:[]):byName(S.nurses.filter(x=>U.lcat==='all'?true:U.lcat==='alerts'?evalAnnualLeaves(x.id,yr).alert:x.cat===U.lcat));
@@ -2704,11 +2795,12 @@ function leavesBody(){
     content=`<div class="hint" style="padding:8px 14px">عند إضافة إجازة عامة تُعلن تلقائياً كإجازة رسمية لجميع الموظفين الإداريين (${ar(admCnt)} موظف إداري) دون خصم من أرصدتهم السنوية.</div>`+
       (hList.length?`<div class="pgl">${hList.map(h=>`<div class="lv-card"><div class="info"><b>${esc(h.title)}</b> <em class="bdg ok">إجازة رسمية للإداريين</em><br><small style="color:var(--mu)">${fmt(h.from)}${h.to!==h.from?' ← '+fmt(h.to):''}</small></div>${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delHoliday('${h.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`:'<div class="emp">لا توجد إجازات عامة مسجلة في هذه السنة.</div>');
   }else if(U.ltab==='records'){
-    content=lvs.length?`<div class="pgl">${lvs.map(l=>{
+    const recBar=`<div class="hint" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>عدد السجلات المعروضة: <b>${ar(lvs.length)}</b> (${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)})</span><button class="ib sm pri" onclick="printLeaveRecords()">${ic('print')} طباعة سجل الإجازات والغيابات</button></div>`;
+    content=recBar+(lvs.length?`<div class="pgl">${lvs.map(l=>{
       const ev=evalAnnualLeaves(l.emp,yr),bl=ev.byLeave[l.id]||{totalDays:1,convToUnpaid:0,convToAbsence:0};
       const convTag=bl.convToAbsence?`<em class="bdg dng">حُوِّل ${ar(bl.convToAbsence)} يوم ← غياب</em>`:bl.convToUnpaid?`<em class="bdg warn">حُوِّل ${ar(bl.convToUnpaid)} يوم ← بلا أجر</em>`:'';
       return `<div class="lv-card ${ev.alert?'alrt':''}"><div class="info"><b>${esc(nameOf(l.emp))}</b> ${ev.alert?'<em class="bdg dng">⚠ تنبيه حد</em>':''}<br><em class="bdg">${lvName(l.type)}</em> ${convTag}<br><small style="color:var(--mu)">${fmt(l.from)}${l.to!==l.from?' ← '+fmt(l.to):''} (${ar(bl.totalDays)} يوم)${l.mins?` · تأخير ${ar(l.mins)} دقيقة`:''}${subLabel(l)?' · البديل: '+esc(subLabel(l)):''}${l.note?' · '+esc(l.note):''}</small></div>${can('lv','edit')?`<button class="ib sm" title="تعديل" onclick="leaveForm('','${l.id}')">${ic('edit')}</button>`:''}${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delLeave('${l.id}')">${ic('trash')}</button>`:''}</div>`;
-    }).join('')}</div>`:'<div class="emp">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</div>';
+    }).join('')}</div>`:'<div class="emp">لا توجد إجازات أو غيابات مسجلة في هذه الفترة.</div>');
   }else if(U.ltab==='balances'){
     content=`<div class="xs sum"><table style="min-width:840px"><thead><tr><th class="f">العنصر</th><th>بأجر (المستخدم / الحد)</th><th>بلا أجر (المستخدم / الحد)</th><th>محوَّل لبلا أجر</th><th>محوَّل لغياب</th><th>مجموع الغيابات</th><th>التأخير</th><th>إجراء</th></tr></thead><tbody>`+
       (evals.length?evals.map(({e,ev})=>`<tr><td>${esc(e.name)}${ev.alert?' <em class="bdg dng">⚠ تجاوز/بلوغ الحد</em>':''}</td><td><b>${ar(ev.usedPaid)}</b> / ${ar(ev.maxPaid)}</td><td style="${ev.alert?'color:var(--rd);font-weight:700':''}"><b>${ar(ev.usedUnpaid)}</b> / ${ar(ev.maxUnpaid)}</td><td>${ev.convToUnpaid?`<em class="bdg warn">${ar(ev.convToUnpaid)}</em>`:'—'}</td><td>${ev.convToAbsence?`<em class="bdg dng">${ar(ev.convToAbsence)}</em>`:'—'}</td><td><b>${ev.usedAbsence?ar(ev.usedAbsence):'—'}</b></td><td>${ev.usedDelay?`${ar(ev.usedDelay)} (${ar(ev.delayMins)} د)`:'—'}</td><td>${can('lv','edit')?`<button class="ib sm" onclick="empLimitForm('${e.id}')">${ic('gear')} الحد</button>`:'—'}</td></tr>`).join('')
