@@ -2215,11 +2215,24 @@ function buildWeeklyRosterHtml(p,opts){
   const MAX_COLS=6;
   const WK_COLS=['#0790ac','#4f46e5','#059669','#d97706','#e11d48','#0284c7'];
   const roleRank=r=>{
-    if(/مشرف/.test(r))return 1;
-    if(/ممرض/.test(r))return 2;
-    if(/قابل/.test(r))return 3;
+    if(r==='مشرف الوردية')return 1;
+    if(r==='التمريض')return 2;
+    if(r==='القبالة')return 3;
+    if(r==='الإداري')return 4;
     if(r==='غير محدد')return 99;
     return 10;
+  };
+  const rosterRoleOf=(e,wd)=>{
+    const rawR=String(e.role||'').trim();
+    const isAdm=String(e.shiftType||'').trim()==='إداري';
+    if(isAdm)return 'الإداري';
+    if(/قابل/.test(rawR))return 'القبالة';
+    if(/مشرف/.test(rawR)){
+      const empWds=e._ext?[]:workDaysOf(e);
+      if(empWds.includes(wd))return 'مشرف الوردية';
+      return 'التمريض';
+    }
+    return 'التمريض';
   };
   let maxNeeded=1;
   const days=[];
@@ -2231,7 +2244,7 @@ function buildWeeklyRosterHtml(p,opts){
     });
     const byRole=new Map();
     staff.forEach(e=>{
-      const rk=String(e.role||'').trim()||'غير محدد';
+      const rk=rosterRoleOf(e,wd);
       if(!byRole.has(rk))byRole.set(rk,[]);
       const lbl=e._subFor&&e._subFor.length?`${esc(e.name)}<br><small style="color:#475569">(بديل: ${esc(e._subFor.join('، '))})</small>`:esc(e.name);
       byRole.get(rk).push(lbl);
