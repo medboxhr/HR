@@ -1470,7 +1470,7 @@ function getOnDutySnapshot(nowDate){
   activeProgs.forEach(P=>{
     const L=Lview(P,k),info=activeDivInfo(L.divs,nowDate);
     if(info&&!primaryDiv)primaryDiv=info;
-    (P.wd[wd]||[]).filter(exists).forEach(id=>{
+    dayRos(P,k).forEach(id=>{
       const lv=onLeave(P,id,k);
       if(lv&&lv.effType!=='delay'){leaveIds.add(id);if(lv.sub&&exists(lv.sub))todayIds.add(lv.sub)}
       else todayIds.add(id);
@@ -1731,7 +1731,7 @@ function dayActiveStaff(p,k){
     }
     pushEmp(srcEmp,'');
   };
-  (p.wd[wd]||[]).forEach(handle);
+  dayRos(p,k).forEach(handle);
   const L=Lview(p,k);
   (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(handle)));
   return out;
@@ -1996,7 +1996,7 @@ function empProgLine3(P,x,o){
   const wkDays=DAYS.filter(d=>(P.wd[d[0]]||[]).includes(x.id)).length;
   let moDays=0;
   for(let d=1;d<=nDays;d++){const dt=new Date(P.y,P.m,d),k=dk(dt),wd=dayName(dt);
-    if((P.wd[wd]||[]).includes(x.id)){const lv=onLeave(P,x.id,k);if(!lv||lv.effType==='delay')moDays++}}
+    if(dayRos(P,k).includes(x.id)){const lv=onLeave(P,x.id,k);if(!lv||lv.effType==='delay')moDays++}}
   const st=String(x.shiftType||'');
   if(st==='إداري'){
     return `الشهر ${fH(o.h)} · ${ar(wkDays)} يوم/أسبوع · ${ar(moDays)} يوم/شهر`;
@@ -2146,7 +2146,7 @@ function showDayStaffModal(progId,k,e){
 function shiftSupOf(P,k){
   const L=Lview(P,k);
   if(L.sup&&exists(L.sup))return S.nurses.find(x=>x.id===L.sup);
-  const wd=dayName(pdate(k)),pool=new Set((P.wd[wd]||[]).filter(exists));
+  const pool=new Set(dayRos(P,k));
   (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.values(r.c||{}).forEach(a=>{if(a&&exists(a))pool.add(a)})));
   for(const id of pool){
     const emp=S.nurses.find(x=>x.id===id);
