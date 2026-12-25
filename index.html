@@ -2205,19 +2205,39 @@ function weeksHtml(p){
      const cntTxt=allC?`تمريض: ${ar(cN)} · قابلات: ${ar(cM)}<br>إداري: ${ar(cA)} · الكل: ${ar(allC)}`:'—';
      return `<div class="dc ${U.pday===k?'on':''}" onclick="pickDay('${k}')"><b>${wd}</b><span>${ar(`${dt.getDate()}-${dt.getMonth()+1}-${dt.getFullYear()}`)}</span><small class="dc-cnt" onclick="showDayStaffModal('${p.id}','${k}',event)" title="عرض أسماء المداومين">${cntTxt}</small></div>`}).join('')+'</div>').join('')+'</div>';
 }
-function buildWeeklyRosterHtml(p){
+function buildWeeklyRosterHtml(p,opts){
+  const o=opts||{shift:true,admin:true};
+  const incShift=o.shift!==false,incAdmin=o.admin!==false;
   const nm=PROGS.find(c=>c[0]===p.cat)[1];
   const createdDt=new Date(p.ts||Date.now());
   const createdStr=ar(`${createdDt.getDate()}-${createdDt.getMonth()+1}-${createdDt.getFullYear()}`);
   const daysInM=new Date(p.y,p.m+1,0).getDate();
   const dayRows=[];
+  const roleSeen=new Set();
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
-    const names=dayActiveStaff(p,k).map(e=>e._subFor&&e._subFor.length?`${e.name} (بديل: ${e._subFor.join('، ')})`:e.name);
-    dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),names});
+    const staff=dayActiveStaff(p,k).filter(e=>{
+      const isAdm=String(e.shiftType||'').trim()==='إداري';
+      return isAdm?incAdmin:incShift;
+    });
+    const byRole=new Map();
+    staff.forEach(e=>{
+      const rk=String(e.role||'').trim()||'غير محدد';
+      roleSeen.add(rk);
+      if(!byRole.has(rk))byRole.set(rk,[]);
+      const lbl=e._subFor&&e._subFor.length?`${esc(e.name)} <small style="color:#475569">(بديل: ${esc(e._subFor.join('، '))})</small>`:esc(e.name);
+      byRole.get(rk).push(lbl);
+    });
+    dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),byRole});
   }
-  const maxCols=Math.max(1,...dayRows.map(r=>r.names.length));
-  // Compute rowspan per contiguous week group
+  const roleRank=r=>{
+    if(/مشرف/.test(r))return 1;
+    if(/ممرض/.test(r))return 2;
+    if(/قابل/.test(r))return 3;
+    if(r==='غير محدد')return 99;
+    return 10;
+  };
+  const activeRoles=[...roleSeen].sort((a,b)=>roleRank(a)-roleRank(b)||a.localeCompare(b,'ar'));
   let tbody='';
   for(let i=0;i<dayRows.length;i++){
     const r=dayRows[i];
@@ -2226,29 +2246,48 @@ function buildWeeklyRosterHtml(p){
       let span=1;while(i+span<dayRows.length&&dayRows[i+span].wk===r.wk)span++;
       wkTd=`<td class="wkc" rowspan="${span}">الأسبوع<br>${ar(r.wk)}</td>`;
     }
-    const cells=[];
-    for(let c=0;c<maxCols;c++)cells.push(`<td>${r.names[c]?esc(r.names[c]):'—'}</td>`);
-    tbody+=`<tr>${wkTd}<td class="dayc">${r.wd}<small>${r.dtStr}</small></td>${cells.join('')}</tr>`;
+    const cells=activeRoles.length
+      ?activeRoles.map(rk=>{const arr=r.byRole.get(rk);return `<td style="text-align:right;line-height:1.45">${arr&&arr.length?arr.join('<br>'):'—'}</td>`}).join('')
+      :`<td>—</td>`;
+    tbody+=`<tr>${wkTd}<td class="dayc">${r.wd}<small>${r.dtStr}</small></td>${cells}</tr>`;
   }
-  const colHeaders=[];for(let c=1;c<=maxCols;c++)colHeaders.push(`<th>العنصر ${ar(c)}</th>`);
+  const scopeLbl=incShift&&incAdmin?'':incShift?' (المناوبين)':incAdmin?' (الإداريين)':'';
+  const theadRoles=activeRoles.length?activeRoles.map(rk=>`<th>${esc(rk)}</th>`).join(''):'<th>الكادر</th>';
+  const emptyNote=(!incShift&&!incAdmin)
+    ?`<div style="padding:14px;text-align:center;color:#b91c1c;font-weight:700">يرجى تحديد كادر واحد على الأقل (المناوب أو الإداري).</div>`
+    :(!activeRoles.length?`<div style="padding:14px;text-align:center;color:#475569">لا توجد بيانات مطابقة للخيارات المحددة في هذا الشهر.</div>`:'');
   return `<div class="ps-box">
     <div class="ps-hd">
       <div class="ps-brand"><b>MedBox. <span class="hr-blk">HR</span></b>${S.facilityName?`<span>${esc(S.facilityName)}</span>`:''}</div>
       <div class="ps-meta"><b>تاريخ إنشاء الجدول:</b> ${createdStr}<br><small>برنامج رقم ${ar(p.no)} (${noteOf(p)})</small></div>
     </div>
-    <h2 class="ps-title">جدول المناوبين لـ ${nm} لشهر ${MONTHS[p.m]} ${ar(p.y)}</h2>
-    <table class="ps-tbl">
-      <thead><tr><th>الأسبوع</th><th>اليوم / التاريخ</th>${colHeaders.join('')}</tr></thead>
+    <h2 class="ps-title">البرنامج الشهري${scopeLbl} لـ ${nm} لشهر ${MONTHS[p.m]} ${ar(p.y)}</h2>
+    ${emptyNote||`<table class="ps-tbl">
+      <thead><tr><th>الأسبوع</th><th>اليوم / التاريخ</th>${theadRoles}</tr></thead>
       <tbody>${tbody}</tbody>
-    </table>
+    </table>`}
   </div>`;
+}
+function togPrRosterOpt(id,key,val){
+  window._prRosterOpts=window._prRosterOpts||{shift:true,admin:true};
+  window._prRosterOpts[key]=!!val;
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  const h=buildWeeklyRosterHtml(p,window._prRosterOpts);
+  const pv=document.getElementById('prRosterPv');if(pv)pv.innerHTML=h;
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
 }
 function printWeeklyRoster(id){
   const p=S.programs.find(x=>x.id===id);if(!p)return;
-  const h=buildWeeklyRosterHtml(p);
+  const opts=window._prRosterOpts||(window._prRosterOpts={shift:true,admin:true});
+  const h=buildWeeklyRosterHtml(p,opts);
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
-  const ov=modal(`<h3>${ic('print')} معاينة طباعة جدول المناوبين الشهري</h3>
-    <div style="overflow:auto;max-height:66vh">${h}</div>
+  const ov=modal(`<h3>${ic('print')} معاينة طباعة البرنامج الشهري</h3>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:13px;font-weight:600;flex-wrap:wrap">
+      <span style="color:var(--pd)">الكوادر المراد ذكرها:</span>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" ${opts.shift?'checked':''} onchange="togPrRosterOpt('${id}','shift',this.checked)"> المناوب</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" ${opts.admin?'checked':''} onchange="togPrRosterOpt('${id}','admin',this.checked)"> الإداري</label>
+    </div>
+    <div id="prRosterPv" style="overflow:auto;max-height:62vh">${h}</div>
     <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
   ov.querySelector('.md').classList.add('wide');
 }
@@ -2311,7 +2350,7 @@ function doSheetPrint(){
 }
 function progGrid(p){
   const nm=PROGS.find(c=>c[0]===p.cat)[1],T=[['weeks','الأسابيع'],['day','جدول اليوم'],['sum','ملخص الشهر والإجازات']];
-  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة جدول المناوبين</button>`:
+  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة البرنامج الشهري</button>`:
     U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:'';
   return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
