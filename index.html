@@ -2212,8 +2212,17 @@ function buildWeeklyRosterHtml(p,opts){
   const createdDt=new Date(p.ts||Date.now());
   const createdStr=ar(`${createdDt.getDate()}-${createdDt.getMonth()+1}-${createdDt.getFullYear()}`);
   const daysInM=new Date(p.y,p.m+1,0).getDate();
-  const dayRows=[];
-  const roleSeen=new Set();
+  const MAX_COLS=6;
+  const WK_COLS=['#0790ac','#4f46e5','#059669','#d97706','#e11d48','#0284c7'];
+  const roleRank=r=>{
+    if(/مشرف/.test(r))return 1;
+    if(/ممرض/.test(r))return 2;
+    if(/قابل/.test(r))return 3;
+    if(r==='غير محدد')return 99;
+    return 10;
+  };
+  let maxNeeded=1;
+  const days=[];
   for(let d=1;d<=daysInM;d++){
     const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),wk=wkNo(dt);
     const staff=dayActiveStaff(p,k).filter(e=>{
@@ -2223,47 +2232,80 @@ function buildWeeklyRosterHtml(p,opts){
     const byRole=new Map();
     staff.forEach(e=>{
       const rk=String(e.role||'').trim()||'غير محدد';
-      roleSeen.add(rk);
       if(!byRole.has(rk))byRole.set(rk,[]);
-      const lbl=e._subFor&&e._subFor.length?`${esc(e.name)} <small style="color:#475569">(بديل: ${esc(e._subFor.join('، '))})</small>`:esc(e.name);
+      const lbl=e._subFor&&e._subFor.length?`${esc(e.name)}<br><small style="color:#475569">(بديل: ${esc(e._subFor.join('، '))})</small>`:esc(e.name);
       byRole.get(rk).push(lbl);
     });
-    dayRows.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),byRole});
-  }
-  const roleRank=r=>{
-    if(/مشرف/.test(r))return 1;
-    if(/ممرض/.test(r))return 2;
-    if(/قابل/.test(r))return 3;
-    if(r==='غير محدد')return 99;
-    return 10;
-  };
-  const activeRoles=[...roleSeen].sort((a,b)=>roleRank(a)-roleRank(b)||a.localeCompare(b,'ar'));
-  let tbody='';
-  for(let i=0;i<dayRows.length;i++){
-    const r=dayRows[i];
-    let wkTd='';
-    if(i===0||dayRows[i-1].wk!==r.wk){
-      let span=1;while(i+span<dayRows.length&&dayRows[i+span].wk===r.wk)span++;
-      wkTd=`<td class="wkc" rowspan="${span}">الأسبوع<br>${ar(r.wk)}</td>`;
+    const roles=[...byRole.entries()].sort((a,b)=>roleRank(a[0])-roleRank(b[0])||a[0].localeCompare(b[0],'ar'));
+    roles.forEach(([,arr])=>{if(arr.length>maxNeeded)maxNeeded=arr.length});
+    if(roles.length||staff.length){
+      days.push({wk,wd,dtStr:ar(`${d}-${p.m+1}-${p.y}`),roles});
     }
-    const cells=activeRoles.length
-      ?activeRoles.map(rk=>{const arr=r.byRole.get(rk);return `<td style="text-align:right;line-height:1.45">${arr&&arr.length?arr.join('<br>'):'—'}</td>`}).join('')
-      :`<td>—</td>`;
-    tbody+=`<tr>${wkTd}<td class="dayc">${r.wd}<small>${r.dtStr}</small></td>${cells}</tr>`;
   }
+  const colCount=Math.min(MAX_COLS,Math.max(1,maxNeeded));
+  // Expand each day -> role -> wrapped chunks of colCount
+  const weekGroups=[];
+  let curWk=null;
+  days.forEach(day=>{
+    if(!curWk||curWk.wk!==day.wk){curWk={wk:day.wk,color:WK_COLS[(day.wk-1)%WK_COLS.length],days:[]};weekGroups.push(curWk)}
+    const roleBlocks=day.roles.map(([rk,arr])=>{
+      const chunks=[];
+      for(let i=0;i<arr.length;i+=colCount)chunks.push(arr.slice(i,i+colCount));
+      return {rk,chunks};
+    });
+    const daySpan=roleBlocks.reduce((s,rb)=>s+rb.chunks.length,0);
+    curWk.days.push({wd:day.wd,dtStr:day.dtStr,roleBlocks,daySpan});
+  });
+  let tbody='';
+  weekGroups.forEach((wg,wIdx)=>{
+    const wkSpan=wg.days.reduce((s,d)=>s+d.daySpan,0);
+    let wkEmitted=false;
+    wg.days.forEach((d,dIdx)=>{
+      let dayEmitted=false;
+      d.roleBlocks.forEach((rb,rIdx)=>{
+        const rSpan=rb.chunks.length;
+        rb.chunks.forEach((chunk,cIdx)=>{
+          const isWkStart=!wkEmitted;
+          const isDayStart=!dayEmitted;
+          const bTop=isWkStart&&wIdx>0
+            ?`border-top:2.5px solid ${wg.color}`
+            :(isDayStart&&(dIdx>0||wIdx>0)?`border-top:1.5px solid #64748b`:'');
+          const trStyle=bTop?` style="${bTop}"`:'';
+          let head='';
+          if(!wkEmitted){
+            head+=`<td rowspan="${wkSpan}" style="background:${wg.color}14;color:${wg.color};font-weight:800;border-right:4px solid ${wg.color};border-left:1.5px solid ${wg.color};vertical-align:middle;text-align:center;white-space:nowrap">الأسبوع<br>${ar(wg.wk)}</td>`;
+            wkEmitted=true;
+          }
+          if(!dayEmitted){
+            head+=`<td rowspan="${d.daySpan}" style="font-weight:700;border-left:1.5px solid #64748b;vertical-align:middle;text-align:center;white-space:nowrap">${d.dtStr}<small style="display:block;color:#475569;font-weight:600">${d.wd}</small></td>`;
+            dayEmitted=true;
+          }
+          if(cIdx===0){
+            head+=`<td rowspan="${rSpan}" style="font-weight:700;background:#f8fafc;color:#0f172a;vertical-align:middle;text-align:center;white-space:nowrap">${esc(rb.rk)}</td>`;
+          }
+          const cells=[];
+          for(let i=0;i<colCount;i++){
+            const val=chunk[i];
+            cells.push(`<td style="text-align:center;vertical-align:middle;padding:5px 6px;border:1px solid #cbd5e1;font-size:10.5px;line-height:1.35">${val||''}</td>`);
+          }
+          tbody+=`<tr${trStyle}>${head}${cells.join('')}</tr>`;
+        });
+      });
+    });
+  });
   const scopeLbl=incShift&&incAdmin?'':incShift?' (المناوبين)':incAdmin?' (الإداريين)':'';
-  const theadRoles=activeRoles.length?activeRoles.map(rk=>`<th>${esc(rk)}</th>`).join(''):'<th>الكادر</th>';
+  const empHeaders=[];for(let i=1;i<=colCount;i++)empHeaders.push(`<th>عنصر ${ar(i)}</th>`);
   const emptyNote=(!incShift&&!incAdmin)
     ?`<div style="padding:14px;text-align:center;color:#b91c1c;font-weight:700">يرجى تحديد كادر واحد على الأقل (المناوب أو الإداري).</div>`
-    :(!activeRoles.length?`<div style="padding:14px;text-align:center;color:#475569">لا توجد بيانات مطابقة للخيارات المحددة في هذا الشهر.</div>`:'');
+    :(!weekGroups.length?`<div style="padding:14px;text-align:center;color:#475569">لا توجد بيانات مطابقة للخيارات المحددة في هذا الشهر.</div>`:'');
   return `<div class="ps-box">
     <div class="ps-hd">
       <div class="ps-brand"><b>MedBox. <span class="hr-blk">HR</span></b>${S.facilityName?`<span>${esc(S.facilityName)}</span>`:''}</div>
       <div class="ps-meta"><b>تاريخ إنشاء الجدول:</b> ${createdStr}<br><small>برنامج رقم ${ar(p.no)} (${noteOf(p)})</small></div>
     </div>
     <h2 class="ps-title">البرنامج الشهري${scopeLbl} لـ ${nm} لشهر ${MONTHS[p.m]} ${ar(p.y)}</h2>
-    ${emptyNote||`<table class="ps-tbl">
-      <thead><tr><th>الأسبوع</th><th>اليوم / التاريخ</th>${theadRoles}</tr></thead>
+    ${emptyNote||`<table class="ps-tbl" style="width:100%;border-collapse:collapse;font-size:10.5px">
+      <thead><tr><th style="width:62px">رقم الأسبوع</th><th style="width:76px">التاريخ<br><small style="font-weight:500">اليوم</small></th><th style="width:88px">الصفة الوظيفية</th>${empHeaders.join('')}</tr></thead>
       <tbody>${tbody}</tbody>
     </table>`}
   </div>`;
