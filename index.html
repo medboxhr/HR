@@ -1631,18 +1631,42 @@ function quickEmpModal(id,e){
     </div>
     <div class="act"><button class="ib pri" onclick="closeM();goToRecord('${p.id}')">${ic('eye')} عرض الملف الكامل</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
 }
-function goToRecord(id,e){
+function openEmpModal(id,e){
   if(e)e.stopPropagation();
   if(!id)return;
   const p=S.nurses.find(x=>x.id===id);if(!p)return;
-  if(isEmpOnly()){
-    const mc=myEmpCat();
-    if(mc&&p.cat!==mc){toast('يمكنك عرض الأسماء فقط لباقي الفئات الوظيفية');return}
-  }
-  U.view='records';U.cat=p.cat;U.sel=p.id;U.q='';U.selMode=false;U.checked=[];
-  if(mob())U.hide=true;
-  render();
+  const empOnly=isEmpOnly()&&!can('emp','view'),mc=myEmpCat(),otherCat=empOnly&&mc&&p.cat!==mc;
+  if(otherCat){toast('يمكنك عرض الأسماء فقط لباقي الفئات الوظيفية');return}
+  const wds=workDaysOf(p),ev=evalAnnualLeaves(p.id,now.getFullYear());
+  const stBadge=(p.status==='resigned'||p.status==='transferred')?` <em class="bdg dng">${empStatusLabel(p.status)}${p.statusDate?' · '+fmt(p.statusDate):''}</em>`:'';
+  const f=[
+    ['رقم السجل','#'+ar(p.no)],
+    ['السجل',catName(p.cat)],
+    ['الصفة الوظيفية',p.role||'—'],
+    ['نوع الدوام',p.shiftType||'—'],
+    ['يوم الدوام الأساسي',wds.length?wds.join('، '):'—'],
+    ['رقم الموبايل',p.mobile||'—'],
+    ['رقم الواتساب',p.whatsapp||'—'],
+    ['البريد الإلكتروني',p.email||'—'],
+    ['السكن',p.home||'—'],
+    ['رصيد بأجر ('+ar(now.getFullYear())+')',ar(ev.usedPaid)+' / '+ar(ev.maxPaid)+' يوم'],
+    ['رصيد بلا أجر ('+ar(now.getFullYear())+')',ar(ev.usedUnpaid)+' / '+ar(ev.maxUnpaid)+' يوم']
+  ];
+  const ov=modal(`<h3>${ic('user')} ${esc(p.name)}${stBadge}</h3>
+    ${p.enName?`<div style="font-size:12px;color:var(--mu);margin:-6px 0 8px" dir="ltr">${esc(p.enName)}</div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12.5px">
+      ${f.map(([k,v])=>`<div style="padding:7px 9px;border-radius:9px;background:rgba(7,144,172,.06);border:1px solid rgba(7,144,172,.12)"><small style="display:block;color:var(--mu);font-size:10.5px">${k}</small><b>${esc(v)}</b></div>`).join('')}
+    </div>
+    ${ev.alert?`<div class="alrt-box" style="margin-top:10px">${ic('alert')} بلغ أو تجاوز الحد السنوي للإجازات بلا أجر في عام ${ar(now.getFullYear())}.</div>`:''}
+    <div style="display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap">${commBtns(p,1)}</div>
+    <div class="act">
+      ${can('lv','add')?`<button class="ib sm" onclick="closeM();leaveForm('${p.id}')">${ic('cal')} تسجيل إجازة</button>`:''}
+      <button class="ib sm" onclick="closeM();U.view='records';U.cat='${p.cat}';U.sel='${p.id}';U.q='';U.selMode=false;U.checked=[];if(mob())U.hide=true;render()">${ic('folder')} فتح في السجلات</button>
+      <button class="ib pri" onclick="closeM()">إغلاق</button>
+    </div>`);
+  ov.querySelector('.md').classList.add('wide');
 }
+function goToRecord(id,e){openEmpModal(id,e);}
 function togSide(){U.hide=!U.hide;render()}
 function placeT(){
   const bm=document.getElementById('bTm');
@@ -1795,8 +1819,13 @@ function renderSide(){
       const cntN=activeDay.filter(e=>empGroup(e)==='nurse').length,cntM=activeDay.filter(e=>empGroup(e)==='midwife').length,cntA=activeDay.filter(e=>empGroup(e)==='admin').length;
       const activeIds=U.pshift==='admin'?adminIds:U.pshift==='midwife'?midIds:nurseIds;
       const gLbl=U.pshift==='admin'?'الإداريين':U.pshift==='midwife'?'القابلات المناوبة':'التمريض المناوب';
-      const R=stats(P),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday);
-        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?'<em class="bdg">إجازة</em>':''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt" title="حذف من يوم ${wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${esc(x.role||'')}${x.shiftType?' · '+esc(x.shiftType):''}<br>${empProgLine3(P,x,o)}</div></div>`};
+      const R=stats(P),Lcur=Lview(P,U.pday),rowM=id=>{const x=by(id),o=R[id]||{h:0,sh:0,days:new Set(),daily:{}},lv=onLeave(P,id,U.pday);
+        const mainWds=workDaysOf(x);
+        const line2=[x.role||'',x.shiftType||'',mainWds.length?`يوم ${mainWds.join('، ')}`:''].filter(Boolean).map(esc).join(' · ');
+        let dCnt=0,dMins=0;
+        (Lcur.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>(Lcur.divs||[]).forEach(dv=>{if(r.c&&r.c[dv.id]===id){dCnt++;dMins+=dMin(dv)}})));
+        const dayDivTxt=`تقسيمات اليوم: ${ar(dCnt)} (${fH(dMins)})`;
+        return `<div class="d pr" style="cursor:default"><span class="n lnk-n" onclick="goToRecord('${x.id}',event)" title="عرض في السجلات">${esc(x.name)}</span>${lv?'<em class="bdg">إجازة</em>':''}<button class="ed edt" title="إضافة إجازة" onclick="leaveForm('${id}')">${ic('cal')}</button><button class="ed edt" title="حذف من يوم ${wd}" onclick="rmWd('${id}')">${ic('x')}</button><div class="sub">${line2}<br>${empProgLine3(P,x,o)} · ${dayDivTxt}</div></div>`};
       const threeTabs=`<div class="side-tabs"><button class="${U.pshift==='nurse'?'on':''}" onclick="U.pshift='nurse';renderSide()">التمريض المناوب (${ar(cntN)})</button><button class="${U.pshift==='midwife'?'on':''}" onclick="U.pshift='midwife';renderSide()">القابلات المناوبة (${ar(cntM)})</button><button class="${U.pshift==='admin'?'on':''}" onclick="U.pshift='admin';renderSide()">الإداريين (${ar(cntA)})</button></div>`;
       const owList=ow?ex(P.wd[ow]).filter(id=>gOf(id)===U.pshift):[];
       const owBlock=U.pedit?`<div class="cnt" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.7)"><span>${ow?`يوم ${ow} (${gLbl}): ${ar(owList.length)}`:'يوم آخر'}</span></div>`+
@@ -2131,7 +2160,30 @@ function closeProg(){
   }
   _progDirty=false;_progSnap=null;U.pedit=false;U.pv=null;render();
 }
+function dayStaffTab(p){
+  const k=U.pday,wd=dayName(pdate(k)),dt=pdate(k);
+  const dtStr=ar(`${dt.getDate()}-${dt.getMonth()+1}-${dt.getFullYear()}`);
+  const list=dayActiveStaff(p,k);
+  const rows=list.map(emp=>{
+    const subTag=emp._subFor&&emp._subFor.length?` <em class="bdg warn">بديل: ${esc(emp._subFor.join('، '))}</em>`:'';
+    const lvBtn=(!emp._ext&&can('lv','add'))?`<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${emp.id}')">${ic('cal')}</button>`:'';
+    const clickAttr=emp._ext?'':`onclick="openEmpModal('${emp.id}',event)"`;
+    return `<div class="d" style="flex-wrap:wrap;${emp._ext?'cursor:default':''}" ${clickAttr}><span class="rno">${emp._ext?'بديل':'#'+ar(emp.no)}</span><span class="n ${emp._ext?'':'lnk-n'}">${esc(emp.name)}</span>${subTag}<small>${esc(emp.role||'')}${emp.shiftType?' · '+esc(emp.shiftType):''}</small>${lvBtn}</div>`;
+  }).join('');
+  return `<div class="dbar">
+    <b>${ic('users')} المداومون ليوم ${wd} (${dtStr}) — ${ar(list.length)} عنصر</b>
+    <span style="flex:1"></span>
+    <button class="ib sm" onclick="U.ptab='day';render()">${ic('cal')} جدول اليوم</button>
+    <button class="ib sm" onclick="U.ptab='weeks';render()">${ic('back')} رجوع للأسابيع</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${rows||'<div class="emp">لا يوجد عناصر مداومة مسجلة لهذا اليوم.</div>'}</div>`;
+}
 function showDayStaffModal(progId,k,e){
+  if(e)e.stopPropagation();
+  U.pv=progId;U.pday=k;U.ptab='daystaff';
+  render();
+}
+function _oldShowDayStaffModalUnused(progId,k,e){
   if(e)e.stopPropagation();
   const p=S.programs.find(x=>x.id===progId);if(!p)return;
   const dt=pdate(k),wd=dayName(dt),list=dayActiveStaff(p,k),canLv=can('lv','add');
@@ -2346,7 +2398,9 @@ function printWeeklyRoster(id){
     <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
   ov.querySelector('.md').classList.add('wide');
 }
-function buildMonthlyShiftsReportHtml(p){
+function buildMonthlyShiftsReportHtml(p,opts){
+  const o=opts||{nurse:true,midwife:true,showDates:true};
+  const incNurse=o.nurse!==false,incMid=o.midwife!==false,showDates=o.showDates!==false;
   const nm=PROGS.find(c=>c[0]===p.cat)[1];
   const createdDt=new Date();
   const nowStr=ar(`${createdDt.getDate()}-${createdDt.getMonth()+1}-${createdDt.getFullYear()}`);
@@ -2358,6 +2412,9 @@ function buildMonthlyShiftsReportHtml(p){
       if(!st||st._ext)return;
       const emp=S.nurses.find(x=>x.id===st.id)||st;
       if(String(emp.shiftType||'').trim()==='إداري')return;
+      const rl=/قابل/.test(String(emp.role||''))?'midwife':'nurse';
+      if(rl==='nurse'&&!incNurse)return;
+      if(rl==='midwife'&&!incMid)return;
       if(!byEmp.has(emp.id)){
         const baseWds=workDaysOf(emp);
         const shiftTxt=String(emp.shiftType||'').trim();
@@ -2381,7 +2438,7 @@ function buildMonthlyShiftsReportHtml(p){
   const rows=list.map((rec,idx)=>{
     const {emp,baseWds,is30,mainDays,rotDays}=rec;
     const baseStr=baseWds.length?baseWds.join('، '):'—';
-    const rotStr=rotDays.length?rotDays.map(r=>`${r.wd} (${r.dtShort})`).join('، '):'—';
+    const rotStr=rotDays.length?(showDates?rotDays.map(r=>`${r.wd} (${r.dtShort})`).join('، '):`${ar(rotDays.length)} يوم دوارة`):'—';
     let total=mainDays.length+rotDays.length;
     let totalHtml=`<b>${ar(total)}</b>`;
     if(is30){
@@ -2394,10 +2451,10 @@ function buildMonthlyShiftsReportHtml(p){
     sumShifts+=total;
     return `<tr>
       <td style="width:28px">${ar(idx+1)}</td>
-      <td style="text-align:right;font-weight:700;white-space:nowrap">${esc(emp.name)}</td>
+      <td style="text-align:right;font-weight:700;white-space:nowrap"><span class="lnk-n" onclick="openEmpModal('${emp.id}',event)" style="cursor:pointer">${esc(emp.name)}</span></td>
       <td style="white-space:nowrap">${roleOf(emp)}</td>
       <td style="white-space:nowrap">${esc(baseStr)}${is30?'<br><small style="color:#475569">(نظام ٣٠ ساعة)</small>':''}</td>
-      <td style="text-align:right;line-height:1.45;font-size:10px">${rotStr}</td>
+      ${showDates?`<td style="text-align:right;line-height:1.45;font-size:10px">${rotStr}</td>`:`<td style="white-space:nowrap">${rotStr}</td>`}
       <td style="white-space:nowrap">${totalHtml}</td>
     </tr>`;
   }).join('');
@@ -2417,7 +2474,7 @@ function buildMonthlyShiftsReportHtml(p){
         <th style="text-align:right;width:22%">اسم العنصر</th>
         <th style="width:10%">الصفة الوظيفية</th>
         <th style="width:16%">يوم الدوام الأساسي</th>
-        <th style="width:33%">يوم الدوارة (الأيام والتواريخ)</th>
+        <th style="width:33%">${showDates?'يوم الدوارة (الأيام والتواريخ)':'عدد أيام الدوارة'}</th>
         <th style="width:15%">مجموع عدد المناوبات</th>
       </tr></thead>
       <tbody>${rows||'<tr><td colspan="6" style="padding:18px">لا توجد مناوبات مسجلة في هذا الشهر.</td></tr>'}${list.length?totRow:''}</tbody>
@@ -2428,9 +2485,32 @@ function buildMonthlyShiftsReportHtml(p){
     ${leaveReportSigsHtml()}
   </div>`;
 }
+function togShiftsRepOpt(id,key,val){
+  window._shRepOpts=window._shRepOpts||{nurse:true,midwife:true,showDates:true};
+  window._shRepOpts[key]=!!val;
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  const h=buildMonthlyShiftsReportHtml(p,window._shRepOpts);
+  const pv=document.getElementById('shiftsRepMain');if(pv)pv.innerHTML=h;
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
+}
+function shiftsTab(p){
+  const opts=window._shRepOpts||(window._shRepOpts={nurse:true,midwife:true,showDates:true});
+  const h=buildMonthlyShiftsReportHtml(p,opts);
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12.5px;font-weight:600;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="color:var(--pd)">خيارات التقرير والطباعة:</span>
+      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.nurse?'checked':''} onchange="togShiftsRepOpt('${p.id}','nurse',this.checked)"> التمريض</label>
+      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.midwife?'checked':''} onchange="togShiftsRepOpt('${p.id}','midwife',this.checked)"> القبالة</label>
+      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.showDates?'checked':''} onchange="togShiftsRepOpt('${p.id}','showDates',this.checked)"> إظهار تواريخ الدوارة</label>
+    </div>
+    <button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>
+  </div>
+  <div id="shiftsRepMain" style="overflow:auto">${h}</div>`;
+}
 function printMonthlyShiftsReport(id){
   const p=S.programs.find(x=>x.id===id);if(!p)return;
-  const h=buildMonthlyShiftsReportHtml(p);
+  const h=buildMonthlyShiftsReportHtml(p,window._shRepOpts||{nurse:true,midwife:true,showDates:true});
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
   const ov=modal(`<h3>${ic('print')} معاينة تقرير عدد المناوبات الشهري</h3>
     <div style="overflow:auto;max-height:65vh">${h}</div>
@@ -2495,13 +2575,15 @@ function doSheetPrint(){
   setTimeout(()=>{window.print();setTimeout(done,800)},80);
 }
 function progGrid(p){
-  const nm=PROGS.find(c=>c[0]===p.cat)[1],T=[['weeks','الأسابيع'],['day','جدول اليوم'],['sum','ملخص الشهر والإجازات']];
-  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm" onclick="printMonthlyShiftsReport('${p.id}')">${ic('chart')} تقرير المناوبات</button><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة البرنامج الشهري</button>`:
+  const nm=PROGS.find(c=>c[0]===p.cat)[1],T=[['weeks','الأسابيع'],['day','جدول اليوم'],['shifts','تقرير المناوبات'],['sum','ملخص الشهر والإجازات']];
+  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير المناوبات</button><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة البرنامج الشهري</button>`:
     U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:
-    `<span style="flex:1"></span><button class="ib sm pri" onclick="printMonthlyShiftsReport('${p.id}')">${ic('print')} تقرير عدد المناوبات</button>`;
+    U.ptab==='shifts'?`<span style="flex:1"></span><button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>`:
+    U.ptab==='daystaff'?'':
+    `<span style="flex:1"></span><button class="ib sm pri" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير عدد المناوبات</button>`;
   return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
-   <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
+   <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):U.ptab==='shifts'?shiftsTab(p):U.ptab==='daystaff'?dayStaffTab(p):weeksHtml(p)}</div></div>`;
 }
 function progBody(){
   if(!U.pc)return `<div class="emp">${ic('cal','big')}<br>اختر برنامج دوام كادر من القائمة الجانبية.</div>`;
