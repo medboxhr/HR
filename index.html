@@ -2438,7 +2438,7 @@ function buildMonthlyShiftsReportHtml(p,opts){
   const rows=list.map((rec,idx)=>{
     const {emp,baseWds,is30,mainDays,rotDays}=rec;
     const baseStr=baseWds.length?baseWds.join('، '):'—';
-    const rotStr=rotDays.length?(showDates?rotDays.map(r=>`${r.wd} (${r.dtShort})`).join('، '):`${ar(rotDays.length)} يوم دوارة`):'—';
+    const rotStr=rotDays.length?(showDates?rotDays.map(r=>`<span class="lnk-n" style="cursor:pointer" title="عرض المداومين في هذا اليوم على القائمة الجانبية" onclick="openShiftDaySide('${p.id}','${r.k}',event)">${r.wd} (${r.dtShort})</span>`).join('، '):`${ar(rotDays.length)} يوم دوارة`):'—';
     let total=mainDays.length+rotDays.length;
     let totalHtml=`<b>${ar(total)}</b>`;
     if(is30){
@@ -2484,6 +2484,12 @@ function buildMonthlyShiftsReportHtml(p,opts){
     </div>
     ${leaveReportSigsHtml()}
   </div>`;
+}
+function openShiftDaySide(progId,k,e){
+  if(e)e.stopPropagation();
+  U.pv=progId;U.pday=k;U.hide=false;
+  renderSide();
+  if(mob())document.querySelector('.row')?.classList.add('sbo');
 }
 function togShiftsRepOpt(id,key,val){
   window._shRepOpts=window._shRepOpts||{nurse:true,midwife:true,showDates:true};
