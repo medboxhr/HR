@@ -2346,6 +2346,97 @@ function printWeeklyRoster(id){
     <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
   ov.querySelector('.md').classList.add('wide');
 }
+function buildMonthlyShiftsReportHtml(p){
+  const nm=PROGS.find(c=>c[0]===p.cat)[1];
+  const createdDt=new Date();
+  const nowStr=ar(`${createdDt.getDate()}-${createdDt.getMonth()+1}-${createdDt.getFullYear()}`);
+  const daysInM=new Date(p.y,p.m+1,0).getDate();
+  const byEmp=new Map();
+  for(let d=1;d<=daysInM;d++){
+    const dt=new Date(p.y,p.m,d),k=dk(dt),wd=dayName(dt),dtShort=ar(`${d}-${p.m+1}`);
+    dayActiveStaff(p,k).forEach(st=>{
+      if(!st||st._ext)return;
+      const emp=S.nurses.find(x=>x.id===st.id)||st;
+      if(String(emp.shiftType||'').trim()==='إداري')return;
+      if(!byEmp.has(emp.id)){
+        const baseWds=workDaysOf(emp);
+        const shiftTxt=String(emp.shiftType||'').trim();
+        const is30=shiftTxt.includes('٣٠')||shiftTxt.includes('30');
+        byEmp.set(emp.id,{emp,baseWds,is30,mainDays:[],rotDays:[],seen:new Set()});
+      }
+      const rec=byEmp.get(emp.id);
+      if(rec.seen.has(k))return;
+      rec.seen.add(k);
+      const isMain=rec.is30?(rec.baseWds.length>0&&rec.baseWds[0]===wd):rec.baseWds.includes(wd);
+      if(isMain)rec.mainDays.push({wd,dtShort,k});
+      else rec.rotDays.push({wd,dtShort,k});
+    });
+  }
+  const roleOf=e=>/قابل/.test(String(e.role||''))?'القبالة':'التمريض';
+  const list=[...byEmp.values()].sort((a,b)=>{
+    const ra=roleOf(a.emp)==='التمريض'?1:2,rb=roleOf(b.emp)==='التمريض'?1:2;
+    return ra-rb||a.emp.name.localeCompare(b.emp.name,'ar');
+  });
+  let sumShifts=0,sumRemAdmin=0;
+  const rows=list.map((rec,idx)=>{
+    const {emp,baseWds,is30,mainDays,rotDays}=rec;
+    const baseStr=baseWds.length?baseWds.join('، '):'—';
+    const rotStr=rotDays.length?rotDays.map(r=>`${r.wd} (${r.dtShort})`).join('، '):'—';
+    let total=mainDays.length+rotDays.length;
+    let totalHtml=`<b>${ar(total)}</b>`;
+    if(is30){
+      const rotShifts=Math.floor(rotDays.length/2);
+      const remAdmin=rotDays.length%2;
+      total=mainDays.length+rotShifts;
+      sumRemAdmin+=remAdmin;
+      totalHtml=`<b>${ar(total)}</b>${remAdmin?` <small style="color:#475569">+ ١ يوم إداري</small>`:''}<br><small style="color:#0790ac">(نظام ٣٠: ${ar(mainDays.length)} أساسية + ${ar(rotShifts)} دوارة)</small>`;
+    }
+    sumShifts+=total;
+    return `<tr>
+      <td style="width:28px">${ar(idx+1)}</td>
+      <td style="text-align:right;font-weight:700;white-space:nowrap">${esc(emp.name)}</td>
+      <td style="white-space:nowrap">${roleOf(emp)}</td>
+      <td style="white-space:nowrap">${esc(baseStr)}${is30?'<br><small style="color:#475569">(نظام ٣٠ ساعة)</small>':''}</td>
+      <td style="text-align:right;line-height:1.45;font-size:10px">${rotStr}</td>
+      <td style="white-space:nowrap">${totalHtml}</td>
+    </tr>`;
+  }).join('');
+  const totRow=`<tr style="background:#f1f5f9;font-weight:700">
+    <td colspan="5" style="text-align:right">الإجمالي (${ar(list.length)} عنصر مناوب)</td>
+    <td>${ar(sumShifts)}${sumRemAdmin?` <small style="font-weight:500">(+ ${ar(sumRemAdmin)} يوم إداري متبقٍ)</small>`:''}</td>
+  </tr>`;
+  return `<div class="ps-box">
+    <div class="ps-hd">
+      <div class="ps-brand"><b>MedBox. <span class="hr-blk">HR</span></b>${S.facilityName?`<span>${esc(S.facilityName)}</span>`:''}</div>
+      <div class="ps-meta"><b>تاريخ الطباعة:</b> ${nowStr}<br><small>برنامج رقم ${ar(p.no)} (${noteOf(p)})</small></div>
+    </div>
+    <h2 class="ps-title">تقرير عدد المناوبات الشهري — ${nm} لشهر ${MONTHS[p.m]} ${ar(p.y)}</h2>
+    <table class="ps-tbl" style="width:100%;border-collapse:collapse;font-size:11px;text-align:center">
+      <thead><tr>
+        <th style="width:4%">#</th>
+        <th style="text-align:right;width:22%">اسم العنصر</th>
+        <th style="width:10%">الصفة الوظيفية</th>
+        <th style="width:16%">يوم الدوام الأساسي</th>
+        <th style="width:33%">يوم الدوارة (الأيام والتواريخ)</th>
+        <th style="width:15%">مجموع عدد المناوبات</th>
+      </tr></thead>
+      <tbody>${rows||'<tr><td colspan="6" style="padding:18px">لا توجد مناوبات مسجلة في هذا الشهر.</td></tr>'}${list.length?totRow:''}</tbody>
+    </table>
+    <div style="margin-top:10px;font-size:10px;color:#475569">
+      ملاحظة: يشمل التقرير الكوادر المناوبة فقط (دون الإداريين). في <b>نظام ٣٠ ساعة</b> تُحتسب المناوبة الأساسية بمناوبة واحدة، وكل <b>يومَين إداريين</b> يُحتسبان كمناوبة دوارة واحدة.
+    </div>
+    ${leaveReportSigsHtml()}
+  </div>`;
+}
+function printMonthlyShiftsReport(id){
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  const h=buildMonthlyShiftsReportHtml(p);
+  const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
+  const ov=modal(`<h3>${ic('print')} معاينة تقرير عدد المناوبات الشهري</h3>
+    <div style="overflow:auto;max-height:65vh">${h}</div>
+    <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
+}
 function buildDailyDistHtml(p,onlyKey){
   const nm=PROGS.find(c=>c[0]===p.cat)[1];
   const createdDt=new Date(p.ts||Date.now());
@@ -2405,8 +2496,9 @@ function doSheetPrint(){
 }
 function progGrid(p){
   const nm=PROGS.find(c=>c[0]===p.cat)[1],T=[['weeks','الأسابيع'],['day','جدول اليوم'],['sum','ملخص الشهر والإجازات']];
-  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة البرنامج الشهري</button>`:
-    U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:'';
+  const prBtn=U.ptab==='weeks'?`<span style="flex:1"></span><button class="ib sm" onclick="printMonthlyShiftsReport('${p.id}')">${ic('chart')} تقرير المناوبات</button><button class="ib sm pri" onclick="printWeeklyRoster('${p.id}')">${ic('print')} طباعة البرنامج الشهري</button>`:
+    U.ptab==='day'?`<span style="flex:1"></span><button class="ib sm pri" onclick="printDailyDist('${p.id}',false)">${ic('print')} طباعة توزيع الأقسام</button>`:
+    `<span style="flex:1"></span><button class="ib sm pri" onclick="printMonthlyShiftsReport('${p.id}')">${ic('print')} تقرير عدد المناوبات</button>`;
   return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):weeksHtml(p)}</div></div>`;
