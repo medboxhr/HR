@@ -1966,7 +1966,7 @@ function profile(){
     const dayItems=[];
     for(let d=1;d<=nDays;d++){
       const dt=new Date(U.py2,U.pm2,d),k=dk(dt),wd=dayName(dt),L=Lview(selProgObj,k);
-      const inWd=(selProgObj.wd[wd]||[]).includes(p.id);
+      const inWd=dayRos(selProgObj,k).includes(p.id);
       const shifts=[];
       (L.depts||[]).forEach(dep=>(dep.rows||[]).forEach(r=>Object.entries(r.c||{}).forEach(([dv,a])=>{
         if(a===p.id){const D=(L.divs||[]).find(z=>z.id===dv);if(D)shifts.push(`${dep.name} (${dLab(D)})`)}
@@ -1977,7 +1977,8 @@ function profile(){
         dayItems.push(`<div class="wd-it ${cls}"><b>${wd} ${ar(d)}-${ar(U.pm2+1)}</b>${shifts.length?`<div>${shifts.map(s=>esc(s)).join('<br>')}</div>`:'<small style="color:var(--mu)">مداوم بالقائمة</small>'}${lv?`<div><em class="bdg ${lv.effType==='absence'?'dng':'warn'}">${lvName(lv.effType)}${subLabel(lv)?' · بديل: '+esc(subLabel(lv)):''}</em></div>`:''}</div>`);
       }
     }
-    wdCardBody=`<div class="dbar" style="padding:8px 14px;border-bottom:1px solid rgba(7,144,172,.12)"><span class="hint" style="padding:0">إجمالي الشهر: <b>${fH(po.h)}</b> · المناوبات: <b>${ar(po.sh)}</b> · أيام الدوام: <b>${ar(dayItems.length)}</b></span></div>`+
+    const pStatCls=selProgObj.status==='approved'?'ok':'warn';
+    wdCardBody=`<div class="dbar" style="padding:8px 14px;border-bottom:1px solid rgba(7,144,172,.12);flex-wrap:wrap;gap:6px"><b>برنامج رقم ${ar(selProgObj.no)} «${noteOf(selProgObj)}»</b> <em class="bdg ${pStatCls}">${selProgObj.status==='approved'?'معتمد':'مقترح'}</em><span style="flex:1"></span><span class="hint" style="padding:0">إجمالي الشهر: <b>${fH(po.h)}</b> · المناوبات: <b>${ar(po.sh)}</b> · أيام الدوام: <b>${ar(dayItems.length)}</b></span></div>`+
       (dayItems.length?`<div class="wd-grid">${dayItems.join('')}</div>`:'<div class="emp" style="padding:18px 10px">لا توجد أيام دوام مسجلة لهذا الموظف في هذا البرنامج.</div>');
   }
 
@@ -2208,6 +2209,39 @@ function shiftSupOf(P,k){
 }
 function setDaySup(id){edit(L=>{L.sup=id||''})}
 function selProg(id){const p=S.programs.find(x=>x.id===id);U.py=p.y;U.pm=p.m;U.pid=id;U.pv=null;render()}
+function copyProgModal(id){
+  if(!guard('prog','add'))return;
+  const src=S.programs.find(x=>x.id===id);if(!src)return;
+  const y0=Math.min(now.getFullYear()-3,src.y),y1=Math.max(now.getFullYear()+3,src.y),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
+  modal(`<h3>${ic('down')} نسخ البرنامج الشهري (برنامج رقم ${ar(src.no)})</h3>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">سيتم إنشاء نسخة كاملة مطابقة تشمل قوائم الأيام، توزيع الأقسام، التقسيمات، والتخصيصات الفردية.</div>
+    <div class="fg">
+      <div><label>السنة</label><select id="cp_y">${ys.map(y=>`<option value="${y}" ${y===src.y?'selected':''}>${ar(y)}</option>`).join('')}</select></div>
+      <div><label>الشهر</label><select id="cp_m">${MONTHS.map((m,i)=>`<option value="${i}" ${i===src.m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="w"><label>حالة النسخة الجديدة</label><select id="cp_st"><option value="proposed" ${src.status==='proposed'?'selected':''}>مقترح</option><option value="approved" ${src.status==='approved'?'selected':''}>معتمد</option></select></div>
+    </div>
+    <div class="act"><button class="ib pri" onclick="copyProgSave('${src.id}')">${ic('check')} إنشاء النسخة</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
+}
+function copyProgSave(srcId){
+  const src=S.programs.find(x=>x.id===srcId);if(!src)return;
+  const y=+gv('cp_y'),m=+gv('cp_m'),st=gv('cp_st')||'proposed';
+  const no=(S.progSeq[src.cat]=(S.progSeq[src.cat]||0)+1);
+  const p={
+    id:uid(),cat:src.cat,y,m,no,status:st,
+    base:src.id,baseNo:src.no,ts:Date.now(),
+    wd:cl(src.wd||{}),
+    tpl:cl(src.tpl||{}),
+    ovr:cl(src.ovr||{}),
+    ovrWd:cl(src.ovrWd||{}),
+    leaves:cl(src.leaves||[])
+  };
+  S.programs.push(p);
+  const stLbl=st==='approved'?'معتمد':'مقترح';
+  pushNotif(`نسخ برنامج رقم ${ar(src.no)} إلى برنامج رقم ${ar(no)} (${stLbl} · ${MONTHS[m]} ${ar(y)})`,'all','ok');
+  logAudit('add','prog',`نسخ برنامج رقم ${ar(src.no)} ← برنامج رقم ${ar(no)} (${stLbl} · ${MONTHS[m]} ${ar(y)})`);
+  save();closeM();U.py=y;U.pm=m;openProg(p.id);
+  toast(`تم إنشاء نسخة جديدة: برنامج رقم ${ar(no)} (${stLbl})`);
+}
 function delProg(id){if(!guard('prog','del'))return;ask('حذف هذا البرنامج بكل جداوله وإجازاته؟',()=>{S.programs=S.programs.filter(x=>x.id!==id);pushNotif('حذف برنامج دوام شهري','all','dng');logAudit('del','prog','حذف برنامج دوام شهري');if(U.pv===id)U.pv=null;save();render()})}
 const curWd=()=>dayName(pdate(U.pday));
 function rmWd(id){
@@ -2602,7 +2636,7 @@ function progGrid(p){
     U.ptab==='shifts'?`<span style="flex:1"></span><button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>`:
     U.ptab==='daystaff'?'':
     `<span style="flex:1"></span><button class="ib sm pri" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير عدد المناوبات</button>`;
-  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
+  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ البرنامج</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):U.ptab==='shifts'?shiftsTab(p):U.ptab==='daystaff'?dayStaffTab(p):weeksHtml(p)}</div></div>`;
 }
@@ -2611,7 +2645,7 @@ function progBody(){
   const P=S.programs.find(x=>x.id===U.pv);if(P)return progGrid(P);
   const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP(),l=S.programs.filter(x=>x.cat===U.pc).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
   return `<div class="blk"><div class="bh">${ic('cal')} برامج دوام ${nm} (${ar(l.length)})</div>`+
-   (l.length?`<div class="pgl">${l.map(x=>`<div class="pg ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')"><span><b>برنامج رقم ${ar(x.no)}</b> · ${MONTHS[x.m]} ${ar(x.y)}<br><em class="bdg">${noteOf(x)}</em></span>${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')}</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`
+   (l.length?`<div class="pgl">${l.map(x=>`<div class="pg ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')"><span><b>برنامج رقم ${ar(x.no)}</b> · ${MONTHS[x.m]} ${ar(x.y)}<br><em class="bdg">${noteOf(x)}</em></span>${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')}</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`
    :'<div class="emp">لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».</div>')+'</div>';
 }
 
