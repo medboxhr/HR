@@ -3479,7 +3479,25 @@ function empSave(id){
   if(!S.shiftTypes.includes(st))S.shiftTypes.push(st);
   let createdUn='';
   if(id){
+    const prevWds=old?workDaysOf(old):[];
+    const newWds=workDaysOf(d);
     Object.assign(S.nurses.find(x=>x.id===id),d);
+    if((d.status||'active')==='active'&&prevWds.slice().sort().join('|')!==newWds.slice().sort().join('|')){
+      const curYM=now.getFullYear()*12+now.getMonth();
+      const oldSet=new Set(prevWds),newSet=new Set(newWds);
+      let syncCnt=0;
+      (S.programs||[]).forEach(P=>{
+        const isOpen=(U.pv&&P.id===U.pv);
+        if(!isOpen&&(P.y*12+P.m)<curYM)return;
+        if(recCat(P)!==d.cat)return;
+        P.wd=P.wd||{};
+        let chg=false;
+        oldSet.forEach(w=>{if(!newSet.has(w)&&Array.isArray(P.wd[w])&&P.wd[w].includes(id)){P.wd[w]=P.wd[w].filter(x=>x!==id);chg=true}});
+        newSet.forEach(w=>{P.wd[w]=Array.isArray(P.wd[w])?P.wd[w]:[];if(!P.wd[w].includes(id)){P.wd[w].push(id);chg=true}});
+        if(chg)syncCnt++;
+      });
+      if(syncCnt>0)toast(`تم تحديث يوم دوام «${d.name}» في قوائم الأيام (${ar(syncCnt)} برنامج)`);
+    }
     if((d.status==='resigned'||d.status==='transferred')&&d.statusDate){
       const rmCnt=purgeEmpFromFutureSchedules(id,d.statusDate);
       logAudit('edit','emp',`تحديث حالة «${d.name}» إلى ${empStatusLabel(d.status)} بتاريخ ${fmt(d.statusDate)} (أُزيل من ${ar(rmCnt)} موضع في الجداول اللاحقة)`);
