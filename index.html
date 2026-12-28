@@ -2399,8 +2399,8 @@ function printWeeklyRoster(id){
   ov.querySelector('.md').classList.add('wide');
 }
 function buildMonthlyShiftsReportHtml(p,opts){
-  const o=opts||{nurse:true,midwife:true,showDates:true};
-  const incNurse=o.nurse!==false,incMid=o.midwife!==false,showDates=o.showDates!==false;
+  const o=opts||{nurse:true,midwife:true,showDates:true,sort:'name'};
+  const incNurse=o.nurse!==false,incMid=o.midwife!==false,showDates=o.showDates!==false,sortBy=o.sort||'name';
   const nm=PROGS.find(c=>c[0]===p.cat)[1];
   const createdDt=new Date();
   const nowStr=ar(`${createdDt.getDate()}-${createdDt.getMonth()+1}-${createdDt.getFullYear()}`);
@@ -2430,7 +2430,15 @@ function buildMonthlyShiftsReportHtml(p,opts){
     });
   }
   const roleOf=e=>/قابل/.test(String(e.role||''))?'القبالة':'التمريض';
+  const dayRank=rec=>{
+    if(!rec.baseWds||!rec.baseWds.length)return 99;
+    const i=DAYS.findIndex(d=>d[0]===rec.baseWds[0]);
+    return i>=0?i:99;
+  };
+  const firstRotKey=rec=>(rec.rotDays&&rec.rotDays.length)?rec.rotDays[0].k:'9999-99-99';
   const list=[...byEmp.values()].sort((a,b)=>{
+    if(sortBy==='day')return dayRank(a)-dayRank(b)||a.emp.name.localeCompare(b.emp.name,'ar');
+    if(sortBy==='date')return firstRotKey(a).localeCompare(firstRotKey(b))||a.emp.name.localeCompare(b.emp.name,'ar');
     const ra=roleOf(a.emp)==='التمريض'?1:2,rb=roleOf(b.emp)==='التمريض'?1:2;
     return ra-rb||a.emp.name.localeCompare(b.emp.name,'ar');
   });
@@ -2492,15 +2500,15 @@ function openShiftDaySide(progId,k,e){
   if(mob())document.querySelector('.row')?.classList.add('sbo');
 }
 function togShiftsRepOpt(id,key,val){
-  window._shRepOpts=window._shRepOpts||{nurse:true,midwife:true,showDates:true};
-  window._shRepOpts[key]=!!val;
+  window._shRepOpts=window._shRepOpts||{nurse:true,midwife:true,showDates:true,sort:'name'};
+  window._shRepOpts[key]=key==='sort'?val:!!val;
   const p=S.programs.find(x=>x.id===id);if(!p)return;
   const h=buildMonthlyShiftsReportHtml(p,window._shRepOpts);
   const pv=document.getElementById('shiftsRepMain');if(pv)pv.innerHTML=h;
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
 }
 function shiftsTab(p){
-  const opts=window._shRepOpts||(window._shRepOpts={nurse:true,midwife:true,showDates:true});
+  const opts=window._shRepOpts||(window._shRepOpts={nurse:true,midwife:true,showDates:true,sort:'name'});
   const h=buildMonthlyShiftsReportHtml(p,opts);
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12.5px;font-weight:600;flex-wrap:wrap">
@@ -2509,6 +2517,13 @@ function shiftsTab(p){
       <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.nurse?'checked':''} onchange="togShiftsRepOpt('${p.id}','nurse',this.checked)"> التمريض</label>
       <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.midwife?'checked':''} onchange="togShiftsRepOpt('${p.id}','midwife',this.checked)"> القبالة</label>
       <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.showDates?'checked':''} onchange="togShiftsRepOpt('${p.id}','showDates',this.checked)"> إظهار تواريخ الدوارة</label>
+      <label style="display:inline-flex;align-items:center;gap:5px;margin:0">الترتيب:
+        <select class="hs" style="padding:3px 6px;font-size:12px" onchange="togShiftsRepOpt('${p.id}','sort',this.value)">
+          <option value="name" ${(opts.sort||'name')==='name'?'selected':''}>حسب الأسماء</option>
+          <option value="day" ${opts.sort==='day'?'selected':''}>حسب الأيام</option>
+          <option value="date" ${opts.sort==='date'?'selected':''}>حسب التاريخ</option>
+        </select>
+      </label>
     </div>
     <button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>
   </div>
