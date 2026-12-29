@@ -500,8 +500,9 @@ body.emp-mode #bMe{display:inline-flex!important}
 .u-card-badges{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .u-card-meta{font-size:12.5px;color:#334155;line-height:1.65;display:flex;flex-direction:column;gap:3px}
 .u-card-meta small{color:var(--mu);font-size:11.8px}
-.u-card-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid rgba(7,144,172,.12);padding-top:9px;margin-top:auto}
-.u-card-acts .ib{flex:1 1 auto;justify-content:center;min-width:64px;padding:6px 8px;font-size:12px}
+.u-card-acts{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;border-top:1px solid rgba(7,144,172,.12);padding-top:8px;margin-top:auto}
+.u-card-acts .ib{flex:1 1 0;justify-content:center;min-width:0;padding:5px 6px;font-size:11.5px;white-space:nowrap;gap:4px}
+.u-card-badges .bdg{font-size:10px;padding:2px 6px;line-height:1.25;border-radius:999px}
 /* ===== شريط عنوان نظام الإجازات المدمج ===== */
 .lv-bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
 .lv-title-pick{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:700;color:var(--pd)}
@@ -512,11 +513,11 @@ body.emp-mode #bMe{display:inline-flex!important}
 .wkw{overscroll-behavior:contain;touch-action:pan-x pan-y}
 .wk .wn{position:sticky;right:0;z-index:3;box-shadow:-3px 0 8px rgba(14,42,50,.12)}
 .day-wrap .xs{overscroll-behavior:contain;touch-action:pan-x pan-y}
-.blk.pblk>.ptabs{padding:5px 8px;gap:4px}
+.blk.pblk>.ptabs{padding:5px 8px;gap:4px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}.blk.pblk>.ptabs::-webkit-scrollbar{display:none}@media(min-width:801px){.blk.pblk>.ptabs{overflow-x:visible;flex-wrap:wrap}}
 .blk.pblk>.ptabs .tab{padding:5px 9px;font-size:12px;white-space:nowrap}
 .blk.pblk>.bh.lv-bh{padding:8px 10px}
 .lv-scroll{flex:1;min-height:0;overflow:auto}
-.sh-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12px;font-weight:600;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+.sh-bar{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:7px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12.5px;font-weight:600;flex-wrap:wrap;white-space:nowrap;scrollbar-width:none}
 .sh-bar label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin:0;flex-shrink:0}
 .sh-srt-wrap{position:relative;display:inline-flex;flex-shrink:0}
 .sh-srt-menu{position:fixed;z-index:999;min-width:140px;background:#fff;border:1px solid rgba(7,144,172,.22);border-radius:12px;box-shadow:0 8px 24px rgba(14,42,50,.16);padding:4px;display:none;flex-direction:column;gap:2px}
@@ -912,7 +913,7 @@ function mig(){S.shiftTypes=S.shiftTypes||[...DEF_SHIFTS];DEF_SHIFTS.forEach(t=>
       u.perms=f?cl(ROLES[0][2]):{full:false,prog:old.prog||cl(base),emp:old.emp||cl(base),lv:old.lv||cl(base),att:old.att||cl(base),usr:old.usr||(f?cl(P_ALL):cl(def.usr))};
     }
   });
-  S.seq=S.seq||0;S.nurses.forEach((n,i)=>{n.cat=n.cat||'nursing';if(!n.no)n.no=++S.seq;if(!n.ts)n.ts=Date.now()-(S.nurses.length-i)*1000})}
+  S.seq=S.seq||0;S.nurses.forEach((n,i)=>{n.cat=n.cat||'nursing';if(!n.no)n.no=++S.seq;if(!n.ts)n.ts=Date.now()-(S.nurses.length-i)*1000});if(typeof ensureEmpAccounts==='function')ensureEmpAccounts(true)}
 function needLogin(){if(curUser())return false;toast('يرجى تسجيل الدخول أولاً للوصول إلى البيانات');return true}
 function openMyProfile(){
   if(needLogin())return;
@@ -1000,8 +1001,9 @@ function pushNotif(text,target,kind){
 }
 function myNotifs(){
   const u=curUser();if(!u)return [];
-  const isMgr=u.perms.full||u.role==='admin'||u.role==='director'||u.role==='head_nurse'||canAny('usr')||canAny('lv');
-  return (S.notifs||[]).filter(n=>n.target==='all'||n.target===u.id||(n.target==='admins'&&isMgr));
+  const isAdminOnly=u.role==='admin'||!!(u.perms&&u.perms.full);
+  const isMgr=isAdminOnly||u.role==='director'||u.role==='head_nurse'||canAny('usr')||canAny('lv');
+  return (S.notifs||[]).filter(n=>n.target==='all'||n.target===u.id||(n.target==='admin_only'&&isAdminOnly)||(n.target==='admins'&&isMgr));
 }
 function unreadNotifCount(){
   const u=curUser();if(!u)return 0;
@@ -1287,6 +1289,172 @@ function doLogout(){
   closeM();render();toast('تم تسجيل الخروج');
 }
 
+/* ===== توليد المعرّفات وكلمات السر ومشاركة الحسابات عبر واتساب ===== */
+const APP_PUBLIC_URL='https://medboxhr.github.io/HR/';
+const _AR_LAT={'أ':'a','إ':'i','آ':'a','ا':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ؤ':'w','ئ':'y'};
+function firstEnToken(name,enName){
+  const en=String(enName||'').trim().split(/\s+/)[0]||'';
+  let tok=en.replace(/[^a-zA-Z]/g,'').toLowerCase();
+  if(!tok){
+    const arFirst=String(name||'').trim().split(/\s+/)[0]||'';
+    tok=[...arFirst].map(ch=>_AR_LAT[ch]||'').join('').replace(/[^a-z]/g,'');
+  }
+  return (tok||'emp').slice(0,12);
+}
+function genEmpUsername(name,enName){
+  const base=firstEnToken(name,enName);
+  const taken=new Set((S.users||[]).map(x=>String(x.username||'').toLowerCase()));
+  for(let i=0;i<200;i++){
+    const digits=String(Math.floor(10000+Math.random()*90000));
+    const cand=base+digits;
+    if(!taken.has(cand.toLowerCase()))return cand;
+  }
+  return base+String(Date.now()).slice(-5);
+}
+function genEmpPassword(){
+  return String(Math.floor(100000+Math.random()*900000));
+}
+function ensureEmpAccounts(silent){
+  S.users=S.users||[];
+  const empRole=ROLES.find(r=>r[0]==='employee')||ROLES[ROLES.length-1];
+  let created=0;
+  (S.nurses||[]).forEach(n=>{
+    if((S.users||[]).some(x=>x.empId===n.id))return;
+    const un=genEmpUsername(n.name,n.enName);
+    const pw=genEmpPassword();
+    S.users.push({id:uid(),empId:n.id,name:n.name,username:un,pass:pw,role:'employee',cat:n.cat,perms:cl(empRole[2]),ts:Date.now()});
+    created++;
+  });
+  if(!silent&&created){
+    save();render();
+    toast(`تم إنشاء ${ar(created)} حساب موظف جديد بمعرّف وكلمة سر تلقائية`);
+  }
+  return created;
+}
+function credsMessageText(u,emp){
+  const fac=S.facilityName?` — ${S.facilityName}`:'';
+  const nm=emp?emp.name:u.name;
+  return `مرحباً ${nm} 👋\n`
+    +`هذه بيانات دخولك إلى برنامج *MedBox. HR*${fac}:\n\n`
+    +`🔗 رابط البرنامج:\n${APP_PUBLIC_URL}\n\n`
+    +`👤 اسم المستخدم: ${u.username}\n`
+    +`🔑 كلمة السر: ${u.pass}\n\n`
+    +`📌 *تعليمات مهمة:*\n`
+    +`1) افتح الرابط ثم اضغط «تسجيل الدخول» وأدخل اسم المستخدم وكلمة السر.\n`
+    +`2) من *البرنامج الشهري* يمكنك مشاهدة جدول الدوام المنشور فقط.\n`
+    +`3) من *الهوم* اضغط «تقديم طلب إجازة» لإرسال طلب إجازة جديد ومتابعته.\n`
+    +`4) يمكنك تغيير كلمة السر الخاصة بك بأي وقت من زر *«ملفي الشخصي»* (سيتم إشعار مدير البرنامج بتغييرها دون عرض كلمة السر).`;
+}
+function shareEmpCredsWa(empId){
+  if(!can('full')&&!can('usr','edit'))return toast('ليس لديك صلاحية مشاركة بيانات الدخول');
+  const emp=(S.nurses||[]).find(x=>x.id===empId);if(!emp)return;
+  let u=(S.users||[]).find(x=>x.empId===empId);
+  if(!u){
+    const empRole=ROLES.find(r=>r[0]==='employee')||ROLES[ROLES.length-1];
+    u={id:uid(),empId:emp.id,name:emp.name,username:genEmpUsername(emp.name,emp.enName),pass:genEmpPassword(),role:'employee',cat:emp.cat,perms:cl(empRole[2]),ts:Date.now()};
+    S.users.push(u);save();
+  }
+  shareUserCredsWa(u.id);
+}
+function shareUserCredsWa(userId){
+  if(!can('full')&&!can('usr','edit'))return toast('ليس لديك صلاحية مشاركة بيانات الدخول');
+  const u=(S.users||[]).find(x=>x.id===userId);if(!u)return;
+  const emp=u.empId?(S.nurses||[]).find(x=>x.id===u.empId):null;
+  const rawPh=emp?(emp.whatsapp||emp.mobile||''):'';
+  const w=cleanWa(rawPh);
+  const txt=credsMessageText(u,emp);
+  if(!w){
+    modal(`<h3>${ic('wa')} مشاركة بيانات الدخول — ${esc(u.name)}</h3>
+      <div style="font-size:12.5px;color:#b45309;margin-bottom:8px">لا يوجد رقم واتساب أو موبايل مسجل لهذا الموظف. يمكنك نسخ الرسالة وإرسالها يدوياً:</div>
+      <textarea readonly rows="9" style="width:100%;font:inherit;font-size:12.5px;border-radius:10px;border:1px solid #cbd5e1;padding:10px">${esc(txt)}</textarea>
+      <div class="act"><button class="ib pri" onclick="copyTextMsg(${JSON.stringify(txt)})">نسخ الرسالة</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+    return;
+  }
+  window.open(`https://wa.me/${w}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+  toast(`فتح واتساب لإرسال بيانات الدخول إلى ${u.name}`);
+}
+function copyTextMsg(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الرسالة')).catch(()=>toast('تعذّر النسخ'));
+  else toast('تم نسخ الرسالة');
+}
+window._selUsers=window._selUsers||[];
+function togUserChk(id,checked){
+  const set=new Set(window._selUsers||[]);
+  if(checked)set.add(id);else set.delete(id);
+  window._selUsers=[...set];
+  const cntEl=document.getElementById('selUsrCnt');
+  if(cntEl)cntEl.textContent=ar(window._selUsers.length);
+  const btn=document.getElementById('bulkWaBtn');
+  if(btn)btn.disabled=!window._selUsers.length;
+}
+function togAllUsersChk(checked){
+  window._selUsers=checked?(S.users||[]).map(x=>x.id):[];
+  render();
+}
+function openBulkCredsModal(){
+  if(!can('full')&&!can('usr','edit'))return toast('ليس لديك صلاحية إرسال الحسابات');
+  const ids=(window._selUsers||[]).filter(id=>(S.users||[]).some(u=>u.id===id));
+  if(!ids.length)return toast('حدد مستخدماً واحداً على الأقل أولاً');
+  window._bulkSent=window._bulkSent||{};
+  const rows=ids.map(id=>{
+    const u=(S.users||[]).find(x=>x.id===id);
+    const emp=u&&u.empId?(S.nurses||[]).find(x=>x.id===u.empId):null;
+    const ph=emp?(emp.whatsapp||emp.mobile||''):'';
+    const w=cleanWa(ph);
+    const sent=!!window._bulkSent[id];
+    return `<div class="lv-card" id="bkr_${id}" style="padding:10px 12px;gap:8px">
+      <div class="info"><b>${esc(u.name)}</b> <small dir="ltr" style="color:var(--pd)">@${esc(u.username)}</small> · <small style="color:var(--mu)">كلمة السر: <b dir="ltr">${esc(u.pass)}</b></small><br>
+        <small style="color:${w?'#15803d':'#b45309'}">${w?'واتساب: '+esc(ph):'لا يوجد رقم واتساب/موبايل مسجل'}</small>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+        ${sent?'<em class="bdg pub">تم الفتح ✓</em>':''}
+        ${w?`<button class="ib sm pri" onclick="sendOneBulkWa('${id}')">${ic('wa')} إرسال</button>`:''}
+        <button class="ib sm" onclick="copyUserCreds('${id}')">نسخ</button>
+      </div>
+    </div>`;
+  }).join('');
+  const ov=modal(`<h3>${ic('wa')} إرسال بيانات الدخول عبر واتساب (${ar(ids.length)})</h3>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">الرابط المضمّن في الرسالة: <b dir="ltr">${APP_PUBLIC_URL}</b> مع اسم المستخدم وكلمة السر وتعليمات الدخول وتغيير كلمة السر. اضغط «إرسال» بجانب كل موظف لفتح محادثته جاهزة في واتساب:</div>
+    <div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${rows}</div>
+    <div class="act"><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
+}
+function sendOneBulkWa(id){
+  window._bulkSent=window._bulkSent||{};
+  window._bulkSent[id]=true;
+  shareUserCredsWa(id);
+  const row=document.getElementById('bkr_'+id);
+  if(row&&!row.querySelector('.bdg.pub')){
+    const act=row.querySelector('div:last-child');
+    if(act){const em=document.createElement('em');em.className='bdg pub';em.textContent='تم الفتح ✓';act.insertBefore(em,act.firstChild)}
+  }
+}
+function copyUserCreds(id){
+  const u=(S.users||[]).find(x=>x.id===id);if(!u)return;
+  const emp=u.empId?(S.nurses||[]).find(x=>x.id===u.empId):null;
+  copyTextMsg(credsMessageText(u,emp));
+}
+function openMyPassModal(){
+  const u=curUser();if(!u)return;
+  modal(`<h3>${ic('key')} تغيير كلمة السر</h3>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">الحساب الحالي: <b dir="ltr">@${esc(u.username)}</b></div>
+    <label>كلمة السر الحالية</label><input id="mp_old" type="password" dir="ltr">
+    <label>كلمة السر الجديدة</label><input id="mp_new" type="password" dir="ltr">
+    <label>تأكيد كلمة السر الجديدة</label><input id="mp_cf" type="password" dir="ltr">
+    <div class="er" id="mp_err"></div>
+    <div class="act"><button class="ib pri" onclick="doMyPassChange()">${ic('check')} حفظ كلمة السر</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
+}
+function doMyPassChange(){
+  const u=curUser();if(!u)return;
+  const o=String(gv('mp_old')||'').trim(),n=String(gv('mp_new')||'').trim(),c=String(gv('mp_cf')||'').trim(),er=document.getElementById('mp_err');
+  if(o!==String(u.pass||'').trim()){er.textContent='كلمة السر الحالية غير صحيحة';return}
+  if(!n||n.length<4){er.textContent='كلمة السر الجديدة يجب أن تكون ٤ أحرف أو أرقام على الأقل';return}
+  if(n!==c){er.textContent='كلمتا السر الجديدتان غير متطابقتين';return}
+  u.pass=n;
+  pushNotif(`قام الموظف ${u.name} بتغيير كلمة السر الخاصة به`,'admin_only','info');
+  logAudit('edit','auth',`تغيير كلمة السر للحساب (@${u.username})`);
+  save();closeM();render();toast('تم تغيير كلمة السر بنجاح');
+}
 /* ===== إدارة حسابات المستخدمين والصلاحيات وتغيير كلمة السر (في الإعدادات) ===== */
 function usersSettingsHtml(){
   const u=curUser();
@@ -1294,14 +1462,28 @@ function usersSettingsHtml(){
     return `<div class="blk"><div class="bh">${ic('shield')} حسابات المستخدمين والصلاحيات</div><div class="emp">${ic('shield','big')}<br>هذه الصفحة مخصصة لأصحاب صلاحية <b>إدارة المستخدمين</b>.<br><br><button class="ib pri" onclick="U.stab='pass';render()">${ic('key')} تغيير كلمة السر الخاصة بك</button></div></div>`;
   }
   const list=S.users||[];
-  return `<div class="blk"><div class="bh">${ic('shield')} حسابات المستخدمين والصلاحيات (${ar(list.length)})<span style="flex:1"></span>${can('usr','add')?`<button class="ib pri sm" onclick="userForm()">${ic('plus')} إضافة مستخدم</button>`:''}</div>
+  const selSet=new Set(window._selUsers||[]);
+  const allChk=list.length>0&&list.every(x=>selSet.has(x.id));
+  const missingCnt=(S.nurses||[]).filter(n=>!(S.users||[]).some(x=>x.empId===n.id)).length;
+  const canAdm=can('full')||can('usr','edit');
+  return `<div class="blk"><div class="bh" style="flex-wrap:wrap;gap:6px">${ic('shield')} حسابات المستخدمين والصلاحيات (${ar(list.length)})<span style="flex:1"></span>${canAdm&&missingCnt?`<button class="ib sm" onclick="ensureEmpAccounts(false)">${ic('key')} توليد حسابات (${ar(missingCnt)})</button>`:''}${can('usr','add')?`<button class="ib pri sm" onclick="userForm()">${ic('plus')} إضافة مستخدم</button>`:''}</div>
     <div style="padding:12px;display:flex;flex-direction:column;gap:8px">
       ${u?`<div class="fb-st ok">${ic('user')} مسجّل الدخول حالياً: <b>${esc(u.name)}</b> (${roleName(u.role)}) <span style="flex:1"></span><button class="ib sm" onclick="openAuthModal(2)">تبديل الحساب</button><button class="ib sm dng" onclick="doLogout()">خروج</button></div>`:''}
+      ${canAdm?`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12.5px">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:700"><input type="checkbox" ${allChk?'checked':''} onchange="togAllUsersChk(this.checked)"> تحديد الكل (<span id="selUsrCnt">${ar(selSet.size)}</span>)</label>
+        <span style="flex:1"></span>
+        <button class="ib sm pri" id="bulkWaBtn" ${selSet.size?'':'disabled'} onclick="openBulkCredsModal()">${ic('wa')} إرسال الحسابات للمحددين</button>
+      </div>`:''}
       ${list.map(x=>{
         const pms=x.perms&&x.perms.full?'<em class="bdg ok">التحكم الكلي</em>':PMODS.map(m=>{const ps=PERMS.filter(p=>x.perms&&x.perms[m[0]]&&x.perms[m[0]][p[0]]).map(p=>p[1]);return ps.length?`<em class="bdg">${m[1]}: ${ps.join('، ')}</em>`:''}).filter(Boolean).join('')||'<em class="bdg">عرض فقط</em>';
-        return `<div class="u-card"><div class="u-in"><b>${esc(x.name)}</b> <em class="bdg">${roleName(x.role)}</em>${x.cat?` <em class="bdg">${catName(x.cat)}</em>`:''}${Array.isArray(x.allowedDays)&&x.allowedDays.length?` <em class="bdg warn">أيام: ${x.allowedDays.join('، ')}</em>`:''}${u&&u.id===x.id?' <em class="bdg ok">نشط</em>':''}<div style="font-size:12px;color:var(--mu)">اسم المستخدم: <b dir="ltr">@${esc(x.username)}</b></div><div class="u-perms">${pms}</div></div>
-          ${can('usr','edit')?`<button class="ib sm" title="تعديل" onclick="userForm('${x.id}')">${ic('edit')} تعديل</button>`:''}
-          ${can('usr','del')?`<button class="ib sm dng" title="حذف" onclick="delUser('${x.id}')">${ic('trash')}</button>`:''}</div>`;
+        return `<div class="u-card" style="flex-direction:row;align-items:flex-start;flex-wrap:wrap;gap:10px">
+          ${canAdm?`<input type="checkbox" ${selSet.has(x.id)?'checked':''} style="margin-top:4px;width:17px;height:17px;cursor:pointer" onchange="togUserChk('${x.id}',this.checked)" aria-label="تحديد ${esc(x.name)}">`:''}
+          <div class="u-in"><b>${esc(x.name)}</b> <em class="bdg">${roleName(x.role)}</em>${x.cat?` <em class="bdg">${catName(x.cat)}</em>`:''}${Array.isArray(x.allowedDays)&&x.allowedDays.length?` <em class="bdg warn">أيام: ${x.allowedDays.join('، ')}</em>`:''}${u&&u.id===x.id?' <em class="bdg ok">نشط</em>':''}<div style="font-size:12px;color:var(--mu);margin-top:2px">اسم المستخدم: <b dir="ltr" style="color:var(--pd)">@${esc(x.username)}</b>${canAdm?` · كلمة السر: <b dir="ltr" style="color:#0f172a;background:rgba(7,144,172,.1);padding:1px 6px;border-radius:6px">${esc(x.pass||'—')}</b>`:''}</div><div class="u-perms">${pms}</div></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+            ${canAdm?`<button class="ib sm" title="إرسال بيانات الدخول عبر واتساب" onclick="shareUserCredsWa('${x.id}')">${ic('wa')} واتساب</button>`:''}
+            ${can('usr','edit')?`<button class="ib sm" title="تعديل" onclick="userForm('${x.id}')">${ic('edit')} تعديل</button>`:''}
+            ${can('usr','del')?`<button class="ib sm dng" title="حذف" onclick="delUser('${x.id}')">${ic('trash')}</button>`:''}
+          </div></div>`;
       }).join('')}
     </div></div>`;
 }
@@ -1344,7 +1526,7 @@ function changeMyPass(){
   if(o!==String(u.pass||'')){er.textContent='كلمة السر الحالية غير صحيحة';return}
   if(!n||n.length<3){er.textContent='كلمة السر الجديدة يجب أن تكون ٣ أحرف على الأقل';return}
   if(n!==c){er.textContent='كلمتا السر الجديدتان غير متطابقتين';return}
-  u.pass=n;pushNotif(`قام ${u.name} بتغيير كلمة السر الخاصة به`,'admins','info');
+  u.pass=n;pushNotif(`قام الموظف ${u.name} بتغيير كلمة السر الخاصة به`,'admin_only','info');
   save();render();toast('تم تغيير كلمة السر بنجاح');
 }
 const AUD_ACT={'add':'إضافة وإنشاء','edit':'تعديل','del':'حذف','approve':'موافقة','reject':'رفض','login':'دخول','config':'إعدادات'};
@@ -2140,7 +2322,7 @@ function renderSide(){
   const q=norm(U.q.trim()),back=`<button class="ib sm" onclick="U.cat=null;U.selMode=false;U.checked=[];U.dayRoles=[];U.dayShifts=[];render()">${ic('back')}</button>`,
    item=p=>{const chk=U.checked.includes(p.id),empOnly=isEmpOnly()&&!can('emp','view'),mc=myEmpCat(),otherCat=empOnly&&mc&&p.cat!==mc,al=!empOnly&&evalAnnualLeaves(p.id,now.getFullYear()).alert,wds=workDaysOf(p);
      if(otherCat)return `<div class="d" style="cursor:default" onclick="pickPerson('${p.id}')"><span class="n">${esc(p.name)}</span>${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}</div>`;
-     return `<div class="d emp-c ${U.sel===p.id?'on':''}" onclick="${U.selMode?`togItemCheck('${p.id}')`:`pickPerson('${p.id}')`}">${U.selMode?`<input type="checkbox" class="chk" ${chk?'checked':''} onclick="togItemCheck('${p.id}',event)" aria-label="تحديد ${esc(p.name)}">`:''}<span class="rno">#${ar(p.no)}</span><span class="nwrap"><span class="n">${esc(p.name)}</span>${wds.length?`<span class="wday" title="${esc(wds.join('، '))}">${esc(wds.join('، '))}</span>`:''}</span>${(p.status==='resigned'||p.status==='transferred')?`<em class="bdg dng" title="${empStatusLabel(p.status)}${p.statusDate?' · '+fmt(p.statusDate):''}">${empStatusLabel(p.status)}</em>`:''}${al?`<em class="bdg dng" title="تنبيه: بلغ أو تجاوز الحد السنوي للإجازات بلا أجر">!</em>`:''}${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}<button class="ed" title="تعديل" onclick="event.stopPropagation();empForm('${p.id}')">${ic('edit')}</button><button class="ed dng" title="حذف" onclick="event.stopPropagation();nd('${p.id}')">${ic('trash')}</button><div class="cacts">${commBtns(p,0)}<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${p.id}')">${ic('cal')}</button></div></div>`},
+     return `<div class="d emp-c ${U.sel===p.id?'on':''}" onclick="${U.selMode?`togItemCheck('${p.id}')`:`pickPerson('${p.id}')`}">${U.selMode?`<input type="checkbox" class="chk" ${chk?'checked':''} onclick="togItemCheck('${p.id}',event)" aria-label="تحديد ${esc(p.name)}">`:''}<span class="rno">#${ar(p.no)}</span><span class="nwrap"><span class="n">${esc(p.name)}</span>${wds.length?`<span class="wday" title="${esc(wds.join('، '))}">${esc(wds.join('، '))}</span>`:''}</span>${(p.status==='resigned'||p.status==='transferred')?`<em class="bdg dng" title="${empStatusLabel(p.status)}${p.statusDate?' · '+fmt(p.statusDate):''}">${empStatusLabel(p.status)}</em>`:''}${al?`<em class="bdg dng" title="تنبيه: بلغ أو تجاوز الحد السنوي للإجازات بلا أجر">!</em>`:''}${U.cat&&!q?'':`<small>${esc(catName(p.cat))}</small>`}<button class="ed" title="تعديل" onclick="event.stopPropagation();empForm('${p.id}')">${ic('edit')}</button><button class="ed dng" title="حذف" onclick="event.stopPropagation();nd('${p.id}')">${ic('trash')}</button><div class="cacts">${commBtns(p,0)}<button class="ib sm cbtn lvbtn" title="تسجيل إجازة" aria-label="تسجيل إجازة" onclick="event.stopPropagation();leaveForm('${p.id}')">${ic('cal')}</button>${(can('full')||can('usr','edit'))?`<button class="ib sm cbtn wa" title="مشاركة بيانات الدخول عبر واتساب" aria-label="مشاركة الحساب عبر واتساب" onclick="event.stopPropagation();shareEmpCredsWa('${p.id}')">${ic('key')}</button>`:''}</div></div>`},
    none=t=>`<div class="emp" style="padding:30px 10px">${t}</div>`;
   let curList=[];
   const renderDaySummary=arr=>{
@@ -2235,7 +2417,7 @@ function profile(forceId){
   const f=[['رقم السجل','#'+ar(p.no)],['الاسم بالإنجليزية',p.enName],['السجل',catName(p.cat)],['الصفة الوظيفية',p.role],['رقم الموبايل',p.mobile],['رقم الواتساب',p.whatsapp],['البريد الإلكتروني',p.email],['السكن',p.home],['نوع الدوام',p.shiftType],['رصيد بأجر ('+ar(now.getFullYear())+')',ar(ev.usedPaid)+' / '+ar(ev.maxPaid)+' يوم'],['رصيد بلا أجر ('+ar(now.getFullYear())+')',ar(ev.usedUnpaid)+' / '+ar(ev.maxUnpaid)+' يوم']];
   const wdHtml=wds.length?wds.map(d=>`<span class="chip">${esc(d)}</span>`).join(''):'—';
   const alBar=ev.alert?`<div class="alrt-box" style="margin:10px 14px 0">${ic('alert')} <b>تنبيه إجازات (${ar(now.getFullYear())}):</b> ${ev.convToAbsence?`تجاوز الحد الأقصى للإجازات بلا أجر (${ar(ev.maxUnpaid)} يوم) وتم تحويل ${ar(ev.convToAbsence)} يوم إلى غياب.`:`بلغ الحد الأقصى السنوي للإجازات بلا أجر (${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)} يوم) — أي إجازة إضافية ستتحول تلقائياً إلى غياب.`}</div>`:'';
-  const actBtns=(can('lv','add')?`<button class="ib sm" onclick="leaveForm('${p.id}')">${ic('cal')} إجازة</button>`:'')+(can('emp','edit')?`<button class="ib sm" onclick="empForm('${p.id}')">${ic('edit')} تعديل</button>`:'')+(can('emp','del')?`<button class="ib sm dng" onclick="nd('${p.id}')">${ic('trash')} حذف</button>`:'');
+  const actBtns=(isSelf?`<button class="ib sm pri" onclick="openMyPassModal()">${ic('key')} تغيير كلمة السر</button>`:'')+((can('full')||can('usr','edit'))?`<button class="ib sm" onclick="shareEmpCredsWa('${p.id}')">${ic('wa')} مشاركة الحساب</button>`:'')+(can('lv','add')?`<button class="ib sm" onclick="leaveForm('${p.id}')">${ic('cal')} إجازة</button>`:'')+(can('emp','edit')?`<button class="ib sm" onclick="empForm('${p.id}')">${ic('edit')} تعديل</button>`:'')+(can('emp','del')?`<button class="ib sm dng" onclick="nd('${p.id}')">${ic('trash')} حذف</button>`:'');
   const progCat=(PROGS.find(c=>c[2]===p.cat)||['nursing'])[0];
   const mProgs=S.programs.filter(x=>x.cat===progCat&&x.y===U.py2&&x.m===U.pm2&&(!empOnly||x.published)).sort((a,b)=>a.no-b.no);
   const selProgObj=mProgs.find(x=>x.id===U.ppid)||mProgs.find(x=>x.status==='approved')||mProgs[mProgs.length-1]||null;
@@ -2596,14 +2778,7 @@ function addWd(id){
 }
 function pickDay(k){U.pday=k;U.ptab='day';if(U.owd===dayName(pdate(k)))U.owd=null;if(mob())U.hide=true;render()}
 
-function progHead(){
-  if(!U.pc)return '<span class="t" style="margin:0">اختر برنامج دوام كادر من القائمة الجانبية</span>';
-  const y0=Math.min(now.getFullYear()-3,U.py),y1=Math.max(now.getFullYear()+3,U.py),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
-  return `<select class="hs" onchange="U.py=+this.value;U.pid=null;U.pv=null;render()">${ys.map(y=>`<option value="${y}" ${y===U.py?'selected':''}>${ar(y)}</option>`).join('')}</select>
-   <select class="hs" onchange="U.pm=+this.value;U.pid=null;U.pv=null;render()">${MONTHS.map((m,i)=>`<option value="${i}" ${i===U.pm?'selected':''}>${m}</option>`).join('')}</select>
-   <span style="flex:1"></span>
-   ${can('prog','add')?`<button class="ib pri" onclick="addProg()">${ic('plus')} إنشاء برنامج جديد</button>`:""}`;
-}
+function progHead(){return ''}
 function weeksHtml(p){
   const n=new Date(p.y,p.m+1,0).getDate(),rows=[];let cur=null;
   for(let d=1;d<=n;d++){const dt=new Date(p.y,p.m,d),i=(dt.getDay()+1)%7;if(!cur||i===0){cur={wk:wkNo(dt),c:Array(7).fill(null)};rows.push(cur)}cur.c[i]=dt}
@@ -2894,7 +3069,6 @@ function shiftsTab(p){
     <label><input type="checkbox" ${opts.showDates?'checked':''} onchange="togShiftsRepOpt('${p.id}','showDates',this.checked)"> تواريخ الدوارة</label>
     <span style="flex:1"></span>
     <div class="sh-srt-wrap"><button type="button" class="ib sm sq" id="shSrtBtn" title="ترتيب: ${curLbl}" aria-label="ترتيب" onclick="togShiftSortMenu(event,'${p.id}')">${ic('sort')}</button></div>
-    <button type="button" class="ib sm pri" onclick="doSheetPrint()" style="flex-shrink:0">${ic('print')} طباعة</button>
   </div>
   <div id="shiftsRepMain" style="overflow:auto">${h}</div>`;
 }
@@ -2971,7 +3145,7 @@ function progGrid(p){
     U.ptab==='shifts'?`<span style="flex:1"></span><button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>`:
     U.ptab==='daystaff'?'':
     `<span style="flex:1"></span><button class="ib sm pri" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير عدد المناوبات</button>`;
-  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','edit')&&p.status==='approved'?(p.published?`<em class="bdg pub">منشور</em><button class="ib sm" title="إلغاء النشر" onclick="unpublishProg('${p.id}')">${ic('x')} إلغاء النشر</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="publishProg('${p.id}')">${ic('up')} نشر</button>`):(p.published?`<em class="bdg pub">منشور</em>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
+  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','edit')&&p.status==='approved'?(p.published?`<em class="bdg pub">منشور</em><button class="ib sm" title="إلغاء النشر" onclick="unpublishProg('${p.id}')">${ic('x')} إلغاء</button>`:`<button class="ib sm" title="نشر البرنامج للموظفين" onclick="publishProg('${p.id}')">${ic('up')} نشر</button>`):(p.published?`<em class="bdg pub">منشور</em>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):U.ptab==='shifts'?shiftsTab(p):U.ptab==='daystaff'?dayStaffTab(p):weeksHtml(p)}</div></div>`;
 }
@@ -2982,9 +3156,12 @@ function progBody(){
   if(P){if(empOnly&&!P.published)return '<div class="emp">هذا البرنامج غير منشور حالياً.</div>';return progGrid(P)}
   const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP();
   const l=S.programs.filter(x=>x.cat===U.pc&&(!empOnly||x.published)).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
-  return `<div class="blk pblk"><div class="bh">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برامج دوام ${nm} (${ar(l.length)})</span></div><div class="lv-scroll">`+
+  const y0=Math.min(now.getFullYear()-3,U.py),y1=Math.max(now.getFullYear()+3,U.py),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
+  const pTitlePick=`<div class="lv-title-pick">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برامج دوام ${nm} (${ar(l.length)})</span></div>`;
+  const pBhActs=`<div class="lv-bh-acts"><select class="bh-sel" aria-label="اختيار الشهر" onchange="U.pm=+this.value;U.pid=null;U.pv=null;render()">${MONTHS.map((m,i)=>`<option value="${i}" ${i===U.pm?'selected':''}>${m}</option>`).join('')}</select><select class="bh-sel" aria-label="اختيار السنة" onchange="U.py=+this.value;U.pid=null;U.pv=null;render()">${ys.map(y=>`<option value="${y}" ${y===U.py?'selected':''}>${ar(y)}</option>`).join('')}</select>${can('prog','add')?`<button class="ib sm pri" onclick="addProg()">${ic('plus')} إنشاء برنامج جديد</button>`:''}</div>`;
+  return `<div class="blk pblk"><div class="bh lv-bh">${pTitlePick}${pBhActs}</div><div class="lv-scroll">`+
    (l.length?`<div class="u-grid">${l.map(x=>{
-     const pubBtn=(can('prog','edit')&&x.status==='approved')?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')} إلغاء</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):'';
+     const pubBtn=(can('prog','edit')&&x.status==='approved')?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')} إلغاء</button>`:`<button class="ib sm" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):'';
      const acts=`${pubBtn}${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')} تعديل</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')} حذف</button>`:''}`;
      return `<div class="u-card clickable ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')">
        <div class="u-card-top">
@@ -3704,10 +3881,10 @@ function render(){
   const bN=document.getElementById('bN');
   if(bN){const ac=curUser()?((isEmpOnly()?0:allLeaveAlerts(now.getFullYear()).length)+unreadNotifCount()):0;let b=bN.querySelector('.nbdg');if(ac){if(!b){b=document.createElement('em');b.className='nbdg';bN.appendChild(b)}b.textContent=ar(ac)}else if(b)b.remove()}
   document.querySelector('.row').classList.toggle('hm',v==='home');
-  tb.classList.toggle('off',v==='records'||v==='myprofile'||v==='home'||v==='settings'||v==='leaves');tb.classList.toggle('ph',v==='programs'||v==='requests');
+  tb.classList.toggle('off',v==='records'||v==='myprofile'||v==='home'||v==='settings'||v==='leaves'||v==='programs');tb.classList.toggle('ph',v==='requests');
   renderSide();
   const inPv=v==='programs'&&!!U.pv;
-  document.getElementById('mh').classList.toggle('off',v==='home'||v==='myprofile'||inPv);
+  document.getElementById('mh').classList.toggle('off',v==='home'||v==='myprofile'||v==='leaves'||v==='programs'||inPv);
   document.getElementById('body').classList.toggle('pview',inPv||v==='leaves'||v==='programs');
   document.getElementById('bP').classList.toggle('pri',v==='programs');
   if(v==='home'){document.getElementById('body').innerHTML=homeHtml();startHomeTick();return}
@@ -3906,25 +4083,23 @@ function empSave(id){
     }
     const lu=(S.users||[]).find(x=>x.empId===id);
     if(lu){lu.name=d.name;lu.cat=d.cat}
-    else if(d.enName){
-      const un=d.enName.trim();
-      if(!(S.users||[]).some(x=>x.username.toLowerCase()===un.toLowerCase())){
-        S.users.push({id:uid(),empId:id,name:d.name,username:un,pass:un,role:'employee',cat:d.cat,perms:cl(ROLES[4][2]),ts:Date.now()});
-        createdUn=un;
-      }
+    else{
+      const un=genEmpUsername(d.name,d.enName),pw=genEmpPassword();
+      const empRole=ROLES.find(r=>r[0]==='employee')||ROLES[ROLES.length-1];
+      S.users.push({id:uid(),empId:id,name:d.name,username:un,pass:pw,role:'employee',cat:d.cat,perms:cl(empRole[2]),ts:Date.now()});
+      createdUn=`@${un} | كلمة السر: ${pw}`;
     }
     pushNotif(`تعديل بيانات العنصر «${d.name}»`,'all','info');logAudit('edit','emp',`تعديل بيانات الموظف «${d.name}»`);
   }else{
     const n={id:uid(),no:++S.seq,ts:Date.now(),...d};S.nurses.push(n);U.sel=n.id;
-    const baseUn=(d.enName||'').trim()||('emp'+n.no);
-    let un=baseUn,k=2;
-    while((S.users||[]).some(x=>x.username.toLowerCase()===un.toLowerCase()))un=baseUn+k++;
-    S.users.push({id:uid(),empId:n.id,name:n.name,username:un,pass:un,role:'employee',cat:n.cat,perms:cl(ROLES[4][2]),ts:Date.now()});
-    createdUn=un;
+    const un=genEmpUsername(n.name,n.enName),pw=genEmpPassword();
+    const empRole=ROLES.find(r=>r[0]==='employee')||ROLES[ROLES.length-1];
+    S.users.push({id:uid(),empId:n.id,name:n.name,username:un,pass:pw,role:'employee',cat:n.cat,perms:cl(empRole[2]),ts:Date.now()});
+    createdUn=`@${un} | كلمة السر: ${pw}`;
     pushNotif(`إضافة عنصر جديد «${n.name}»`,'all','ok');logAudit('add','emp',`إضافة موظف جديد «${n.name}» وحساب (@${un})`);
   }
   save();closeM();render();
-  if(createdUn)toast(`تم إنشاء حساب للموظف — المستخدم وكلمة السر: ${createdUn}`);
+  if(createdUn)toast(`تم إنشاء حساب للموظف: ${createdUn}`);
 }
 
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='medbox-hr.json';a.click()}
