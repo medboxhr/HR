@@ -454,6 +454,23 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
 .ps-sig b{font-size:12.5px}
 .ps-sig .ps-sline{width:80%;height:34px;border-bottom:1.5px dotted #64748b}
 .ps-tbl tr.ps-grp-start td{border-top:1.5px solid #94a3b8}
+#bL.st-on{box-shadow:0 0 0 2.5px #16a34a,0 2px 10px rgba(22,163,74,.32)!important;border-color:#16a34a!important}
+#bL.st-off{box-shadow:0 0 0 2.5px #dc2626,0 2px 10px rgba(220,38,38,.36)!important;border-color:#dc2626!important}
+#toolbar.tb-srv-err{background:linear-gradient(135deg,#b91c1c,#991b1b)!important;color:#fff!important;border-color:#7f1d1d!important;box-shadow:0 6px 20px rgba(185,28,28,.35)!important}
+#toolbar.tb-srv-err .logo-t,#toolbar.tb-srv-err .fac-sub{color:#fff!important}
+#toolbar.tb-srv-err .ib:not(.pri){color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.14)}
+#toolbar.tb-srv-err .ib:not(.pri):hover{background:rgba(255,255,255,.26)}
+#toolbar.tb-offline{border:1.5px solid #dc2626!important;box-shadow:0 4px 16px rgba(220,38,38,.2)!important}
+#connBanner{display:none;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-radius:12px;background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b;font-size:12.5px;font-weight:700;flex-wrap:wrap;box-shadow:0 4px 14px rgba(185,28,28,.16)}
+#connBanner.on{display:flex}
+#connBanner.srv{background:#b91c1c;color:#fff;border-color:#7f1d1d}
+#connBanner .cb-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#connBanner button{border:1px solid currentColor;background:rgba(255,255,255,.18);color:inherit;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer}
+#connBanner button:hover{background:rgba(255,255,255,.32)}
+#connBanner:not(.srv) button{background:#fff;color:#991b1b;border-color:#fca5a5}
+#connBanner:not(.srv) button:hover{background:#fee2e2}
+.cb-pill{padding:2px 8px;border-radius:99px;font-size:11px;background:rgba(0,0,0,.18);color:inherit}
+.snap-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(7,144,172,.06);border:1px solid rgba(7,144,172,.14);font-size:12px;flex-wrap:wrap}
 @media print{
   body{background:#fff;overflow:visible;padding:0}
   nav,aside,.mh{display:none!important}
@@ -465,6 +482,12 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
   body.pr-sheet #printSheet{display:block!important;padding:8px}
   body.pr-sheet .ps-box{border:0;padding:0}
 }
+
+/* ===== وضع الموظف وزر تقديم الطلب في الهوم ===== */
+.h-req-btn{width:100%;justify-content:center;margin-top:12px;padding:10px 14px;font-size:13.5px;border-radius:12px}
+body.emp-mode #bS,body.emp-mode #mR{display:none!important}
+body.emp-mode #bMe{display:inline-flex!important}
+.bdg.pub{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}
 </style>
 </head>
 <body>
@@ -479,6 +502,7 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
     <button class="ib" id="bN" onclick="notifBtn()" title="الإشعارات" aria-label="الإشعارات"><svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></button>
     <div class="mid"><button class="ib" id="bH" onclick="setView('home')" title="الهوم" aria-label="الهوم"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></svg></button>
     <button class="ib" id="mR" onclick="setView('records')" title="السجلات" aria-label="السجلات"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button></div>
+    <button class="ib" id="bMe" onclick="openMyProfile()" title="ملفي الشخصي" aria-label="ملفي الشخصي" style="display:none"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></button>
     <button class="ib" id="bS" onclick="setView('settings')" title="الإعدادات" aria-label="الإعدادات"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       </div>
   <div class="tb3">
@@ -489,6 +513,15 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
   </div>
   <input type="file" id="imp" accept=".json" hidden onchange="imp(event)">
 </nav>
+<div id="connBanner" role="alert" aria-live="polite">
+  <span id="connMsg"></span>
+  <span class="cb-act">
+    <span class="cb-pill" id="connPending" style="display:none"></span>
+    <button type="button" onclick="retryFbSync()">إعادة المحاولة الآن</button>
+    <button type="button" onclick="downloadJsonBackup()">تحميل نسخة احتياطية</button>
+    <button type="button" onclick="openAutoSnapshots()">النسخ التلقائية</button>
+  </span>
+</div>
 
 <div class="row hm">
   <!-- 3) قائمة العرض الجانبية: أقسام المشفى -->
@@ -598,10 +631,135 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.depts)S=seed();
 if(!S.shiftTypes)S.shiftTypes=[...DEF_SHIFTS];
 mig();
-let _fbTimer=null,_fbPoll=null,_fbSaving=false,_fbState='loc';
-function setSyncUi(st){_fbState=st}
+const SNAP_KEY='hr_auto_snapshots_v1',PEND_KEY='hr_pending_sync_v1';
+let _fbTimer=null,_fbPoll=null,_fbSaving=false,_fbState='loc',_lastConnMode='',_lastSnapRev='',_pendingSync=0;
+try{_pendingSync=Math.max(0,+localStorage.getItem(PEND_KEY)||0)}catch(e){}
+function _setPending(n){_pendingSync=Math.max(0,n);try{localStorage.setItem(PEND_KEY,String(_pendingSync))}catch(e){}}
+function getAutoSnapshots(){try{const a=JSON.parse(localStorage.getItem(SNAP_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function takeAutoSnapshot(reason,force){
+  if(!force&&S._rev&&S._rev===_lastSnapRev)return false;
+  try{
+    const list=getAutoSnapshots();
+    list.unshift({id:uid(),ts:Date.now(),rev:S._rev||'',reason:reason||'نسخة تلقائية',count:(S.nurses||[]).length,data:JSON.stringify(S)});
+    while(list.length>8)list.pop();
+    let ok=false;
+    while(list.length&&!ok){
+      try{localStorage.setItem(SNAP_KEY,JSON.stringify(list));ok=true}
+      catch(q){list.pop()}
+    }
+    if(ok)_lastSnapRev=S._rev||'';
+    return ok;
+  }catch(e){return false}
+}
+function downloadJsonBackup(){
+  try{
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    const dt=new Date();
+    a.href=URL.createObjectURL(blob);
+    a.download=`medbox-hr-backup-${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}_${pad(dt.getHours())}-${pad(dt.getMinutes())}.json`;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    toast('تم تحميل النسخة الاحتياطية بنجاح');
+  }catch(e){toast('تعذر تحميل النسخة الاحتياطية')}
+}
+function openAutoSnapshots(){
+  const list=getAutoSnapshots();
+  const body=list.length?list.map(sn=>{
+    const d=new Date(sn.ts);
+    const tStr=ar(`${d.getDate()}-${d.getMonth()+1}-${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+    return `<div class="snap-row"><div><b>${esc(sn.reason)}</b><br><small style="color:var(--mu)">${tStr} · ${ar(sn.count||0)} موظف</small></div><div style="display:flex;gap:6px"><button class="ib sm" onclick="dlSnapshot('${sn.id}')">${ic('down')} JSON</button><button class="ib sm pri" onclick="restoreSnapshot('${sn.id}')">${ic('check')} استعادة</button></div></div>`;
+  }).join(''):'<div class="emp">لا توجد لقطات احتياطية تلقائية بعد.</div>';
+  const ov=modal(`<h3>${ic('db')} النسخ الاحتياطية التلقائية (${ar(list.length)})</h3>
+    <div style="font-size:12px;color:var(--mu);margin-bottom:8px">يُحتفظ تلقائياً بآخر ٨ لقطات داخل المتصفح كل ٥ دقائق وعند أي انقطاع في الاتصال بـ Firebase.</div>
+    <div style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto">${body}</div>
+    <div class="act"><button class="ib pri" onclick="downloadJsonBackup()">${ic('down')} تحميل نسخة حالية JSON</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
+  ov.querySelector('.md').classList.add('wide');
+}
+function dlSnapshot(id){
+  const sn=getAutoSnapshots().find(x=>x.id===id);if(!sn)return;
+  const blob=new Blob([sn.data],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const d=new Date(sn.ts);
+  a.download=`medbox-hr-snap-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function restoreSnapshot(id){
+  const sn=getAutoSnapshots().find(x=>x.id===id);if(!sn)return;
+  ask('استعادة هذه النسخة الاحتياطية واستبدال البيانات الحالية بها؟',()=>{
+    try{const parsed=JSON.parse(sn.data);if(!parsed||!parsed.depts||!parsed.nurses)throw 0;S=parsed;mig();save();closeM();render();toast('تمت استعادة النسخة الاحتياطية بنجاح')}
+    catch(e){toast('النسخة غير صالحة للاستعادة')}
+  });
+}
+function applyConnUi(silent){
+  const btn=document.getElementById('bL'),tb=document.getElementById('toolbar'),bn=document.getElementById('connBanner'),msg=document.getElementById('connMsg'),pd=document.getElementById('connPending');
+  const online=navigator.onLine!==false;
+  const fbErr=!!(FB&&FB.connected&&FB.url&&_fbState==='err');
+  const mode=!online?'offline':fbErr?'server-err':'ok';
+  if(btn){
+    btn.classList.toggle('st-on',mode==='ok');
+    btn.classList.toggle('st-off',mode!=='ok');
+  }
+  if(tb){
+    tb.classList.toggle('tb-srv-err',mode==='server-err');
+    tb.classList.toggle('tb-offline',mode==='offline');
+  }
+  if(bn){
+    bn.classList.toggle('on',mode!=='ok');
+    bn.classList.toggle('srv',mode==='server-err');
+  }
+  if(msg){
+    msg.textContent=mode==='server-err'
+      ?'⚠ غير متصل بالسيرفر وجميع بياناتك غير متزامنة'
+      :mode==='offline'
+      ?'⚠ أنت غير متصل بالإنترنت — التعديلات محفوظة محلياً فقط'
+      :'';
+  }
+  if(pd){
+    if(_pendingSync>0&&mode!=='ok'){pd.style.display='inline-block';pd.textContent=`تعديلات غير متزامنة: ${ar(_pendingSync)}`}
+    else pd.style.display='none';
+  }
+  if(!silent&&mode!==_lastConnMode){
+    if(mode==='offline')toast('انقطع الاتصال بالإنترنت — سيتم الحفظ محلياً مؤقتاً');
+    else if(mode==='server-err'){
+      takeAutoSnapshot('حفظ تلقائي عند تعذّر الاتصال بالسيرفر',true);
+      toast('غير متصل بالسيرفر وجميع بياناتك غير متزامنة — تم حفظ نسخة تلقائية محلياً');
+    }else if(_lastConnMode==='offline'||_lastConnMode==='server-err'){
+      toast('تمت استعادة الاتصال والمزامنة بنجاح');
+    }
+  }
+  _lastConnMode=mode;
+}
+async function retryFbSync(){
+  if(navigator.onLine===false){toast('لا يوجد اتصال بالإنترنت حالياً');applyConnUi();return}
+  try{
+    if(_pendingSync>0){
+      await syncToFirebase(false);
+    }else{
+      await syncFromFirebase();
+      render();
+      toast('تمت إعادة الاتصال وتحديث البيانات من السيرفر');
+    }
+  }catch(e){
+    setSyncUi('err');
+    toast(e&&e.message?e.message:'تعذّر الاتصال بالسيرفر');
+  }
+}
+function setSyncUi(st){
+  _fbState=st;
+  if(st==='ok'&&_pendingSync>0){_setPending(0)}
+  applyConnUi(st==='busy');
+}
+window.addEventListener('online',()=>{applyConnUi();if(FB&&FB.connected&&FB.url){retryFbSync()}});
+window.addEventListener('offline',()=>{applyConnUi()});
+setInterval(()=>{if(takeAutoSnapshot('لقطة تلقائية (كل ٥ دقائق)',false))console.debug('Auto-snapshot saved')},5*60*1000);
+setTimeout(()=>{applyConnUi(true);takeAutoSnapshot('لقطة بدء التشغيل',false)},1500);
 const save=()=>{S._rev=Date.now()+'_'+uid();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  if(FB&&FB.connected&&FB.url){setSyncUi('busy');clearTimeout(_fbTimer);_fbTimer=setTimeout(()=>syncToFirebase(true),200)}};
+  if(FB&&FB.connected&&FB.url){
+    if(navigator.onLine===false){_setPending(_pendingSync+1);takeAutoSnapshot('تعديل أثناء انقطاع الإنترنت',false);applyConnUi();return}
+    setSyncUi('busy');clearTimeout(_fbTimer);_fbTimer=setTimeout(()=>syncToFirebase(true),200)
+  }};
 const mob=()=>!!(window.matchMedia&&window.matchMedia('(max-width:800px)').matches);
 const now=new Date();
 const FB_KEY='hr_fb_cfg_v1',AUTH_KEY='hr_auth_v1';
@@ -706,7 +864,28 @@ function mig(){S.shiftTypes=S.shiftTypes||[...DEF_SHIFTS];DEF_SHIFTS.forEach(t=>
   });
   S.seq=S.seq||0;S.nurses.forEach((n,i)=>{n.cat=n.cat||'nursing';if(!n.no)n.no=++S.seq;if(!n.ts)n.ts=Date.now()-(S.nurses.length-i)*1000})}
 function needLogin(){if(curUser())return false;toast('يرجى تسجيل الدخول أولاً للوصول إلى البيانات');return true}
-function setView(v){if(v!=='home'&&needLogin())return;if(v==='settings'&&U.view!=='settings')U.prev=U.view;if(v!=='records'){U.selMode=false;U.checked=[]}U.view=v;U.about=false;if(v==='settings')U.hide=false;else if((v==='records'||v==='programs')&&mob())U.hide=false;render()}
+function openMyProfile(){
+  if(needLogin())return;
+  const me=curEmp();
+  if(!me){toast('لا يوجد ملف موظف مرتبط بهذا الحساب');return}
+  U.sel=me.id;U.ppid=null;U.view='myprofile';U.about=false;U.hide=true;render();
+}
+function isBlockedEmpView(v){return isEmpOnly()&&(v==='settings'||v==='records')}
+function setView(v){
+  if(v!=='home'&&needLogin())return;
+  if(isBlockedEmpView(v)){
+    if(v==='settings'){logAudit('deny','settings','محاولة وصول غير مصرح بها إلى الإعدادات');toast('ليس لديك صلاحية الوصول إلى الإعدادات')}
+    else toast('ليس لديك صلاحية الوصول إلى سجلات الموظفين');
+    return;
+  }
+  if(v==='settings'&&U.view!=='settings')U.prev=U.view;
+  if(v!=='records'){U.selMode=false;U.checked=[]}
+  U.view=v;U.about=false;
+  if(v==='settings')U.hide=false;
+  else if(v==='myprofile')U.hide=true;
+  else if((v==='records'||v==='programs')&&mob())U.hide=false;
+  render();
+}
 function openPrograms(){
   if(needLogin())return;
   U.pv=null;U.pid=null;U.pedit=false;
@@ -902,8 +1081,10 @@ async function syncToFirebase(silent){
     setSyncUi('ok');
     if(!silent)toast('تم رفع وحفظ التعديلات على Firebase بنجاح');
   }catch(err){
+    _setPending(_pendingSync+1);
+    takeAutoSnapshot('فشل الرفع إلى Firebase',true);
     setSyncUi('err');
-    if(!silent)toast('تعذر المزامنة مع Firebase — تم الحفظ محلياً');
+    if(!silent)toast('تعذر المزامنة مع Firebase — تم حفظ نسخة احتياطية محلياً');
   }finally{_fbSaving=false}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&FB.connected)pollFirebase()});
@@ -1030,11 +1211,18 @@ async function saveFbConfigModal(){
   }catch(e){er.textContent=e.message||'تعذر الاتصال بـ Firebase'}
 }
 function disconnectFb(){
+  if(!guard('full','قطع الاتصال بـ Firebase يتطلب صلاحية التحكم الكلي'))return;
   stopLiveSync();FB.connected=false;FB.token='';saveFbCfg();closeM();render();toast('تم فصل الاتصال عن Firebase');
 }
-function doLogin(){
-  const un=gv('lg_u').trim().toLowerCase(),pw=gv('lg_p'),er=document.getElementById('lg_err');
-  const u=(S.users||[]).find(x=>String(x.username||'').toLowerCase()===un&&String(x.pass||'')===pw);
+async function doLogin(){
+  const un=gv('lg_u').trim().replace(/^@+/,'').toLowerCase();
+  const pw=String(gv('lg_p')||'').trim();
+  const er=document.getElementById('lg_err');
+  const findU=()=>(S.users||[]).find(x=>String(x.username||'').trim().replace(/^@+/,'').toLowerCase()===un&&String(x.pass||'').trim()===pw);
+  let u=findU();
+  if(!u&&FB&&FB.connected&&FB.url&&navigator.onLine!==false){
+    try{er.textContent='جاري التحقق من السيرفر…';await syncFromFirebase();u=findU();er.textContent=''}catch(e){er.textContent=''}
+  }
   if(!u){er.textContent='اسم المستخدم أو كلمة السر غير صحيحة';return}
   U.user=u.id;
   try{localStorage.setItem(AUTH_KEY,u.id)}catch(e){}
@@ -1219,7 +1407,8 @@ function onFullPerm(on){
   if(on)PMODS.forEach(m=>PERMS.forEach(p=>{const el=document.getElementById(`pm_${m[0]}_${p[0]}`);if(el)el.checked=true}));
 }
 function userSave(id){
-  const nm=gv('u_name').trim(),un=gv('u_un').trim(),pw=gv('u_pw'),rl=gv('u_role'),ct=gv('u_cat'),er=document.getElementById('u_err');
+  if(!guard('usr',id?'edit':'add','ليس لديك صلاحية إدارة المستخدمين'))return;
+  const nm=gv('u_name').trim(),un=gv('u_un').trim().replace(/^@+/,''),pw=String(gv('u_pw')||'').trim(),rl=gv('u_role'),ct=gv('u_cat'),er=document.getElementById('u_err');
   if(!nm||!un){er.textContent='أدخل الاسم واسم المستخدم';return}
   if(!id&&!pw){er.textContent='أدخل كلمة السر للمستخدم الجديد';return}
   const dup=(S.users||[]).find(x=>x.id!==id&&x.username.toLowerCase()===un.toLowerCase());
@@ -1315,11 +1504,49 @@ function reqSave(){
   if(meta[2]&&empId&&sb&&sb===empId){er.textContent='البديل يجب أن يكون عنصراً آخر';return}
   const emp=S.nurses.find(x=>x.id===empId);
   const empName=emp?emp.name:u.name;
-  const req={id:uid(),empId:empId||'',userId:u.id,empName,cat:emp?emp.cat:(u.cat||''),type:t,from:f,to,sub:sb,subName:sbName,earlyTime:tmv,reason:rs,status:'pending',ts:Date.now()};
-  S.requests.unshift(req);
+  const dupOv=(a1,a2,b1,b2)=>a1<=b2&&b1<=a2;
+  const exReq=(S.requests||[]).find(r=>r.status!=='rejected'&&((empId&&r.empId===empId)||(!empId&&r.userId===u.id))&&dupOv(f,to,r.from,r.to||r.from));
+  const exLv=!exReq&&empId?(S.leaves||[]).find(l=>l.emp===empId&&dupOv(f,to,l.from,l.to||l.from)):null;
+  const ex=exReq||exLv;
+  const payload={id:uid(),empId:empId||'',userId:u.id,empName,cat:emp?emp.cat:(u.cat||''),type:t,from:f,to,sub:sb,subName:sbName,earlyTime:tmv,reason:rs,status:'pending',ts:Date.now()};
+  if(ex){
+    const exType=ex.type,exTypeLbl=exReq?reqTypeName(exType):lvName(exType);
+    const dtTxt=`${fmt(ex.from)}${ex.to&&ex.to!==ex.from?' ← '+fmt(ex.to):''}`;
+    if(exType===t){
+      er.textContent=`تم إرسال طلب إجازة من نفس النوع (${exTypeLbl}) لهذا العنصر بنفس التاريخ مسبقاً (${dtTxt}) — لا يمكن تكرار نفس الطلب.`;
+      toast('لا يمكن إرسال نفس نوع الإجازة بنفس التاريخ مرتين');
+      return;
+    }
+    window._pendingReplaceReq={payload,exReqId:exReq?exReq.id:'',exLvId:exLv?exLv.id:'',exTypeLbl,dtTxt};
+    modal(`<h3>${ic('alert')} تنبيه: طلب إجازة مسبق بنفس التاريخ</h3>
+      <div style="font-size:13.5px;line-height:1.7;margin:8px 0">
+        تم إرسال ${exReq?'طلب':'سجل'} إجازة سابق للعنصر <b>${esc(empName)}</b> بنفس التاريخ (<b>${dtTxt}</b>) من نوع: <em class="bdg warn">${esc(exTypeLbl)}</em>.<br>
+        هل ترغب في <b>استبدال الطلب السابق</b> بالطلب الجديد (<em class="bdg">${esc(reqTypeName(t))}</em>)؟
+      </div>
+      <div class="act">
+        <button class="ib pri" onclick="confirmReplaceReq()">${ic('check')} استبدال الطلب السابق</button>
+        <button class="ib" onclick="window._pendingReplaceReq=null;closeM()">إلغاء</button>
+      </div>`);
+    return;
+  }
+  S.requests.unshift(payload);
   logAudit('add','req',`تقديم ${reqTypeName(t)} من «${empName}» بتاريخ ${fmt(f)}`);
   pushNotif(`طلب جديد (${reqTypeName(t)}) من ${empName} بتاريخ ${fmt(f)} — بانتظار موافقة مدير البرنامج`,'admins','info');
   save();closeM();render();toast('تم إرسال الطلب إلى مدير البرنامج للموافقة');
+}
+function confirmReplaceReq(){
+  const d=window._pendingReplaceReq;if(!d)return closeM();
+  window._pendingReplaceReq=null;
+  const {payload,exReqId,exLvId,exTypeLbl,dtTxt}=d;
+  if(exReqId)S.requests=(S.requests||[]).filter(x=>x.id!==exReqId);
+  if(exLvId)S.leaves=(S.leaves||[]).filter(x=>x.id!==exLvId);
+  S.requests.unshift(payload);
+  logAudit('edit','req',`استبدال ${exTypeLbl} (${dtTxt}) بطلب ${reqTypeName(payload.type)} للعنصر «${payload.empName}»`);
+  pushNotif(`استبدال طلب سابق (${exTypeLbl}) بطلب جديد (${reqTypeName(payload.type)}) من ${payload.empName} بتاريخ ${fmt(payload.from)} — بانتظار موافقة مدير البرنامج`,'admins','info');
+  save();
+  // close both replacement confirmation modal and underlying request form modal
+  closeM();closeM();render();
+  toast('تم استبدال الطلب السابق وإرسال الطلب الجديد للموافقة');
 }
 function approveReq(id){
   if(!canApproveReq())return toast('ليس لديك صلاحية الموافقة على الطلبات');
@@ -1459,6 +1686,7 @@ function getOnDutySnapshot(nowDate){
   const empOnly=isEmpOnly(),mc=myEmpCat();
   const progsByCat={};
   S.programs.filter(p=>p.y===y&&p.m===m).forEach(p=>{
+    if(empOnly&&!p.published)return;
     if(empOnly&&mc&&recCat(p)!==mc)return;
     const prev=progsByCat[p.cat];
     if(!prev||(p.status==='approved'&&prev.status!=='approved')||(p.status===prev.status&&p.no>prev.no))progsByCat[p.cat]=p;
@@ -1555,6 +1783,7 @@ function homeHtml(){
       <div class="clk-time" id="h_clk">${clkTxt}</div>
       <div class="clk-date" id="h_gdt">${gregTxt}</div>
       ${hijriTxt?`<div class="clk-hijri">${hijriTxt}</div>`:''}
+      ${logged&&isEmpOnly()?`<button type="button" class="ib pri h-req-btn" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:''}
     </div></div>
 
     <div class="hcard c8"><div class="ch">${ic('user')} عدد العناصر المداومة — اليوم المهني (${snap?snap.workDayName:dayName(proWorkDate(d))}) <small style="font-weight:500">١٠ ص ← ١٠ ص</small></div><div class="cb">
@@ -1841,7 +2070,7 @@ function renderSide(){
     const empOnly=isEmpOnly(),uC=curUser(),me=curEmp(),myCat=me?me.cat:(uC?uC.cat:'');
     const visProgs=empOnly&&myCat?PROGS.filter(c=>c[2]===myCat):PROGS;
     if(empOnly&&visProgs.length&&(!U.pc||!visProgs.some(c=>c[0]===U.pc)))U.pc=visProgs[0][0];
-    el.innerHTML=visProgs.map(c=>`<div class="d ${U.pc===c[0]?'on':''}" onclick="pickProg('${c[0]}')"><span class="n">برنامج دوام ${c[1]}</span><small>${ar(S.programs.filter(x=>x.cat===c[0]).length)}</small></div>`).join('');
+    el.innerHTML=visProgs.map(c=>`<div class="d ${U.pc===c[0]?'on':''}" onclick="pickProg('${c[0]}')"><span class="n">برنامج دوام ${c[1]}</span><small>${ar(S.programs.filter(x=>x.cat===c[0]&&(!empOnly||x.published)).length)}</small></div>`).join('');
     return;
   }
   if(U.view==='schedule'){
@@ -1941,19 +2170,20 @@ function empAct(tp,id,e){
   if(tp==='wacall')toast('فتح واتساب للاتصال بـ '+p.name);
   window.open('https://wa.me/'+w,'_blank','noopener');
 }
-function profile(){
-  const p=S.nurses.find(x=>x.id===U.sel);
+function profile(forceId){
+  const targetId=forceId||U.sel;
+  const p=S.nurses.find(x=>x.id===targetId);
   if(!p)return '<div class="emp">'+ic('folder','big')+'<br>اختر سجلاً ثم اسماً من القائمة الجانبية لعرض بياناته.</div>';
-  const empOnly=isEmpOnly(),mc=myEmpCat();
-  if(empOnly&&mc&&p.cat!==mc)return '<div class="emp">'+ic('shield','big')+'<br>يمكنك عرض الأسماء فقط لباقي الفئات الوظيفية ولا يمكن عرض محتوى الملف.</div>';
+  const empOnly=isEmpOnly(),mc=myEmpCat(),me=curEmp(),isSelf=!!(me&&me.id===p.id);
+  if(empOnly&&!isSelf&&mc&&p.cat!==mc)return '<div class="emp">'+ic('shield','big')+'<br>يمكنك عرض الأسماء فقط لباقي الفئات الوظيفية ولا يمكن عرض محتوى الملف.</div>';
   const wds=workDaysOf(p),ev=evalAnnualLeaves(p.id,now.getFullYear());
-  const nidVal=empOnly?'<span class="masked" title="مظلّل للخصوصية">•••••••••••</span>':`<b><bdi>${esc(p.nid||'—')}</bdi></b>`;
+  const nidVal=(empOnly&&!isSelf)?'<span class="masked" title="مظلّل للخصوصية">•••••••••••</span>':`<b><bdi>${esc(p.nid||'—')}</bdi></b>`;
   const f=[['رقم السجل','#'+ar(p.no)],['الاسم بالإنجليزية',p.enName],['السجل',catName(p.cat)],['الصفة الوظيفية',p.role],['رقم الموبايل',p.mobile],['رقم الواتساب',p.whatsapp],['البريد الإلكتروني',p.email],['السكن',p.home],['نوع الدوام',p.shiftType],['رصيد بأجر ('+ar(now.getFullYear())+')',ar(ev.usedPaid)+' / '+ar(ev.maxPaid)+' يوم'],['رصيد بلا أجر ('+ar(now.getFullYear())+')',ar(ev.usedUnpaid)+' / '+ar(ev.maxUnpaid)+' يوم']];
   const wdHtml=wds.length?wds.map(d=>`<span class="chip">${esc(d)}</span>`).join(''):'—';
   const alBar=ev.alert?`<div class="alrt-box" style="margin:10px 14px 0">${ic('alert')} <b>تنبيه إجازات (${ar(now.getFullYear())}):</b> ${ev.convToAbsence?`تجاوز الحد الأقصى للإجازات بلا أجر (${ar(ev.maxUnpaid)} يوم) وتم تحويل ${ar(ev.convToAbsence)} يوم إلى غياب.`:`بلغ الحد الأقصى السنوي للإجازات بلا أجر (${ar(ev.usedUnpaid)}/${ar(ev.maxUnpaid)} يوم) — أي إجازة إضافية ستتحول تلقائياً إلى غياب.`}</div>`:'';
   const actBtns=(can('lv','add')?`<button class="ib sm" onclick="leaveForm('${p.id}')">${ic('cal')} إجازة</button>`:'')+(can('emp','edit')?`<button class="ib sm" onclick="empForm('${p.id}')">${ic('edit')} تعديل</button>`:'')+(can('emp','del')?`<button class="ib sm dng" onclick="nd('${p.id}')">${ic('trash')} حذف</button>`:'');
   const progCat=(PROGS.find(c=>c[2]===p.cat)||['nursing'])[0];
-  const mProgs=S.programs.filter(x=>x.cat===progCat&&x.y===U.py2&&x.m===U.pm2).sort((a,b)=>a.no-b.no);
+  const mProgs=S.programs.filter(x=>x.cat===progCat&&x.y===U.py2&&x.m===U.pm2&&(!empOnly||x.published)).sort((a,b)=>a.no-b.no);
   const selProgObj=mProgs.find(x=>x.id===U.ppid)||mProgs.find(x=>x.status==='approved')||mProgs[mProgs.length-1]||null;
   const y0=Math.min(now.getFullYear()-2,U.py2),y1=Math.max(now.getFullYear()+2,U.py2),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
 
@@ -2143,9 +2373,48 @@ function unassignedRemove(){
 function unassignedSkip(){
   _unIdx++;closeM();showUnassignedStep();
 }
+function publishProg(id){
+  if(!guard('prog','edit','ليس لديك صلاحية نشر البرامج'))return;
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  if(p.status!=='approved'){toast('يمكن نشر البرامج المعتمدة فقط');return}
+  const prev=S.programs.find(x=>x.id!==p.id&&x.cat===p.cat&&x.y===p.y&&x.m===p.m&&x.published);
+  if(prev){
+    modal(`<h3>${ic('alert')} تنبيه: تعديل البرنامج المنشور</h3>
+      <div style="font-size:13.5px;line-height:1.7;margin:8px 0">
+        يوجد برنامج منشور بالفعل لشهر <b>${MONTHS[p.m]} ${ar(p.y)}</b> (<b>برنامج رقم ${ar(prev.no)}</b>).<br>
+        هل تريد تعديل النشر وإلغاء نشر البرنامج السابق ونشر <b>برنامج رقم ${ar(p.no)}</b> بدلاً منه؟
+      </div>
+      <div class="act">
+        <button class="ib pri" onclick="doPublishProg('${p.id}')">${ic('up')} نعم، تعديل النشر</button>
+        <button class="ib" onclick="closeM()">إلغاء</button>
+      </div>`);
+    return;
+  }
+  doPublishProg(p.id);
+}
+function doPublishProg(id){
+  if(!guard('prog','edit'))return;
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  S.programs.forEach(x=>{if(x.id!==p.id&&x.cat===p.cat&&x.y===p.y&&x.m===p.m&&x.published){x.published=false;delete x.publishedAt;delete x.publishedBy}});
+  p.published=true;p.publishedAt=Date.now();p.publishedBy=curUser()?curUser().name:'الإدارة';
+  const nm=(PROGS.find(c=>c[0]===p.cat)||[0,''])[1];
+  pushNotif(`تم نشر برنامج دوام ${nm} رقم ${ar(p.no)} لشهر ${MONTHS[p.m]} ${ar(p.y)}`,'all','ok');
+  logAudit('edit','prog',`نشر برنامج رقم ${ar(p.no)} (${nm} — ${MONTHS[p.m]} ${ar(p.y)})`);
+  save();closeM();render();toast(`تم نشر برنامج رقم ${ar(p.no)} بنجاح`);
+}
+function unpublishProg(id){
+  if(!guard('prog','edit'))return;
+  const p=S.programs.find(x=>x.id===id);if(!p)return;
+  ask(`إلغاء نشر برنامج رقم ${ar(p.no)}؟ لن يظهر للموظفين بعد ذلك.`,()=>{
+    p.published=false;delete p.publishedAt;delete p.publishedBy;
+    logAudit('edit','prog',`إلغاء نشر برنامج رقم ${ar(p.no)} (${MONTHS[p.m]} ${ar(p.y)})`);
+    save();render();toast('تم إلغاء نشر البرنامج');
+  });
+}
 function openProg(id,ed){
   if(ed&&!guard('prog','edit'))ed=0;
   const p=S.programs.find(x=>x.id===id);if(!p)return;
+  if(isEmpOnly()&&!p.published){toast('هذا البرنامج غير منشور بعد');return}
   U.pedit=!!ed;
   _progSnap=ed?cl(p):null;_progDirty=false;
   U.pc=p.cat;U.py=p.y;U.pm=p.m;U.pid=id;U.pv=id;U.ptab='weeks';U.showDayHrs=false;
@@ -2636,17 +2905,20 @@ function progGrid(p){
     U.ptab==='shifts'?`<span style="flex:1"></span><button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>`:
     U.ptab==='daystaff'?'':
     `<span style="flex:1"></span><button class="ib sm pri" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير عدد المناوبات</button>`;
-  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ البرنامج</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
+  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','edit')&&p.status==='approved'?(p.published?`<em class="bdg pub">منشور</em><button class="ib sm" title="إلغاء النشر" onclick="unpublishProg('${p.id}')">${ic('x')} إلغاء النشر</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="publishProg('${p.id}')">${ic('up')} نشر</button>`):(p.published?`<em class="bdg pub">منشور</em>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ البرنامج</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):U.ptab==='shifts'?shiftsTab(p):U.ptab==='daystaff'?dayStaffTab(p):weeksHtml(p)}</div></div>`;
 }
 function progBody(){
   if(!U.pc)return `<div class="emp">${ic('cal','big')}<br>اختر برنامج دوام كادر من القائمة الجانبية.</div>`;
-  const P=S.programs.find(x=>x.id===U.pv);if(P)return progGrid(P);
-  const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP(),l=S.programs.filter(x=>x.cat===U.pc).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
+  const empOnly=isEmpOnly();
+  const P=S.programs.find(x=>x.id===U.pv);
+  if(P){if(empOnly&&!P.published)return '<div class="emp">هذا البرنامج غير منشور حالياً.</div>';return progGrid(P)}
+  const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP();
+  const l=S.programs.filter(x=>x.cat===U.pc&&(!empOnly||x.published)).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
   return `<div class="blk"><div class="bh">${ic('cal')} برامج دوام ${nm} (${ar(l.length)})</div>`+
-   (l.length?`<div class="pgl">${l.map(x=>`<div class="pg ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')"><span><b>برنامج رقم ${ar(x.no)}</b> · ${MONTHS[x.m]} ${ar(x.y)}<br><em class="bdg">${noteOf(x)}</em></span>${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')}</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`
-   :'<div class="emp">لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».</div>')+'</div>';
+   (l.length?`<div class="pgl">${l.map(x=>`<div class="pg ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')"><span><b>برنامج رقم ${ar(x.no)}</b> · ${MONTHS[x.m]} ${ar(x.y)}<br><em class="bdg">${noteOf(x)}</em>${x.published?' <em class="bdg pub">منشور</em>':''}</span>${can('prog','edit')&&x.status==='approved'?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')}</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):''}${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')}</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`
+   :`<div class="emp">${empOnly?'لا توجد برامج منشورة لهذا الكادر حالياً.':'لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».'}</div>`)+'</div>';
 }
 
 /* ===== تقسيمات اليوم والأقسام والحساب والإجازات ===== */
@@ -2963,13 +3235,15 @@ function leaveSave(editId){
   else toast(editId?'تم تعديل السجل':'تم تسجيل الإجازة بنجاح');
 }
 function holidayForm(){
-  if(!guard('lv','add'))return;
+  if(isEmpOnly()||!guard('lv','add'))return;
   const admCnt=S.nurses.filter(x=>x.shiftType==='إداري').length;
+  const catOpts=`<option value="all">جميع الكوادر والفئات</option>`+CATS.filter(c=>c[0]!=='users').map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
   modal(`<h3>${ic('cal')} إعلان إجازة عامة (عطلة رسمية)</h3>
-    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">سيتم إعلان هذه المناسبة تلقائياً كإجازة رسمية لجميع الموظفين الإداريين (${ar(admCnt)} موظف) وإرسال إشعار للجميع.</div>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">سيتم إعلان هذه المناسبة كإجازة رسمية (تُحسب تلقائياً للموظفين الإداريين: ${ar(admCnt)} موظف) وتظهر للفئة المحددة.</div>
     <label>نوع المناسبة <i>*</i></label>
     <input id="hl_t" placeholder="مثال: عيد الفطر السعيد / عطلة رسمية">
     <div class="fg">
+      <div class="w"><label>الصفة الوظيفية المستهدفة</label><select id="hl_c">${catOpts}</select></div>
       <div><label>من تاريخ <i>*</i></label><input type="date" id="hl_f" value="${dk(now)}"></div>
       <div><label>إلى تاريخ <i>*</i></label><input type="date" id="hl_to" value="${dk(now)}"></div>
     </div>
@@ -2977,12 +3251,13 @@ function holidayForm(){
     <div class="act"><button class="ib pri" onclick="holidaySave()">إعلان الإجازة العامة</button><button class="ib" onclick="closeM()">إلغاء</button></div>`);
 }
 function holidaySave(){
-  const title=gv('hl_t').trim(),f=gv('hl_f'),to=gv('hl_to')||f,er=document.getElementById('hl_err');
+  if(isEmpOnly()||!guard('lv','add'))return;
+  const title=gv('hl_t').trim(),cat=gv('hl_c')||'all',f=gv('hl_f'),to=gv('hl_to')||f,er=document.getElementById('hl_err');
   if(!title){er.textContent='أدخل نوع المناسبة';return}
   if(!f){er.textContent='حدد التاريخ';return}
   if(to<f){er.textContent='تاريخ النهاية قبل تاريخ البداية';return}
   S.holidays=S.holidays||[];
-  S.holidays.push({id:uid(),title,from:f,to,ts:Date.now()});
+  S.holidays.push({id:uid(),title,cat,from:f,to,ts:Date.now()});
   const admCnt=S.nurses.filter(x=>x.shiftType==='إداري').length;
   pushNotif(`إعلان إجازة عامة (${title}) من ${fmt(f)}${to!==f?' إلى '+fmt(to):''} لجميع الموظفين الإداريين (${ar(admCnt)})`,'all','ok');
   logAudit('add','lv',`إعلان إجازة عامة «${title}» (${fmt(f)}${to!==f?' ← '+fmt(to):''}) لجميع الإداريين (${ar(admCnt)})`);
@@ -3216,19 +3491,22 @@ function printMonthlyLeaves(){
 }
 function leavesHead(){
   const y0=Math.min(now.getFullYear()-3,U.ly),y1=Math.max(now.getFullYear()+2,U.ly),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
-  const empOnly=isEmpOnly()&&!can('lv','view');
+  const empView=isEmpOnly();
+  const empOnly=empView&&!can('lv','view');
   return `<select class="hs" onchange="U.ly=+this.value;render()">${ys.map(y=>`<option value="${y}" ${y===U.ly?'selected':''}>${ar(y)}</option>`).join('')}</select>
    <select class="hs" onchange="U.lm=this.value==='all'?'all':+this.value;render()"><option value="all" ${U.lm==='all'?'selected':''}>كل السنة</option>${MONTHS.map((m,i)=>`<option value="${i}" ${U.lm===i?'selected':''}>${m}</option>`).join('')}</select>
-   ${!empOnly&&can('lv','edit')?`<button class="ib sm" onclick="leaveCfgForm()" title="تحديد الحد الأقصى السنوي">${ic('gear')} الحدود (بأجر ${ar(S.leaveCfg.maxPaid)} · بلا أجر ${ar(S.leaveCfg.maxUnpaid)})</button>`:''}
+   ${!empView&&can('lv','edit')?`<button class="ib sm" onclick="leaveCfgForm()" title="تحديد الحد الأقصى السنوي">${ic('gear')} الحدود (بأجر ${ar(S.leaveCfg.maxPaid)} · بلا أجر ${ar(S.leaveCfg.maxUnpaid)})</button>`:''}
    <span style="flex:1"></span>
-   ${!empOnly&&can('lv','add')?`<button class="ib" onclick="holidayForm()">${ic('cal')} إجازة عامة (عطلة رسمية)</button>`:''}
-   ${empOnly?`<button class="ib pri" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:(can('lv','add')?`<button class="ib pri" onclick="leaveForm()">${ic('plus')} تسجيل إجازة</button>`:'')}`;
+   ${!empView&&can('lv','add')?`<button class="ib" onclick="holidayForm()">${ic('cal')} إجازة عامة (عطلة رسمية)</button>`:''}
+   ${empView?`<button class="ib pri" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:(can('lv','add')?`<button class="ib pri" onclick="leaveForm()">${ic('plus')} تسجيل إجازة</button>`:'')}`;
 }
 function leavesBody(){
-  const yr=U.ly,mo=U.lm,empOnly=isEmpOnly()&&!can('lv','view'),me=curEmp();
-  const al=empOnly?(me&&evalAnnualLeaves(me.id,yr).alert?[{emp:me,ev:evalAnnualLeaves(me.id,yr)}]:[]):allLeaveAlerts(yr);
+  const yr=U.ly,mo=U.lm,empView=isEmpOnly(),me=curEmp(),mc=myEmpCat();
+  const selfOnlyTab=empView&&(U.ltab==='balances'||U.ltab==='monthly');
+  const empOnly=selfOnlyTab;
+  const al=empView?(me&&evalAnnualLeaves(me.id,yr).alert?[{emp:me,ev:evalAnnualLeaves(me.id,yr)}]:[]):allLeaveAlerts(yr);
   const T=[['records','سجل الإجازات والغيابات'],['holidays','الإجازات العامة (العطل الرسمية)'],['balances','الأرصدة السنوية والتنبيهات'],['monthly','التقرير الشهري']];
-  const emps=empOnly?(me?[me]:[]):byName(S.nurses.filter(x=>U.lcat==='all'?true:U.lcat==='alerts'?evalAnnualLeaves(x.id,yr).alert:x.cat===U.lcat));
+  const emps=selfOnlyTab?(me?[me]:[]):byName(S.nurses.filter(x=>U.lcat==='all'?true:U.lcat==='alerts'?evalAnnualLeaves(x.id,yr).alert:x.cat===U.lcat));
   const empSet=new Set(emps.map(x=>x.id));
   const lvs=leavesInPeriod(yr,mo).filter(l=>empSet.has(l.emp));
   const evals=emps.map(e=>({e,ev:evalAnnualLeaves(e.id,yr)}));
@@ -3243,10 +3521,10 @@ function leavesBody(){
   const alBanner=al.length?`<div class="alrt-box">${ic('alert')} <b>تنبيه:</b> يوجد ${ar(al.length)} عنصر بلغ أو تجاوز الحد السنوي للإجازات بلا أجر في عام ${ar(yr)} (تم تمييزهم بشارة حمراء وتحويل الزائد تلقائياً إلى غياب).</div>`:'';
   let content='';
   if(U.ltab==='holidays'){
-    const hList=(S.holidays||[]).filter(h=>h.from.startsWith(String(yr)+'-')||h.to.startsWith(String(yr)+'-')).sort((a,b)=>b.from.localeCompare(a.from));
+    const hList=(S.holidays||[]).filter(h=>(h.from.startsWith(String(yr)+'-')||h.to.startsWith(String(yr)+'-'))&&(!empView||!h.cat||h.cat==='all'||(mc&&h.cat===mc))).sort((a,b)=>b.from.localeCompare(a.from));
     const admCnt=S.nurses.filter(x=>x.shiftType==='إداري').length;
     content=`<div class="hint" style="padding:8px 14px">عند إضافة إجازة عامة تُعلن تلقائياً كإجازة رسمية لجميع الموظفين الإداريين (${ar(admCnt)} موظف إداري) دون خصم من أرصدتهم السنوية.</div>`+
-      (hList.length?`<div class="pgl">${hList.map(h=>`<div class="lv-card"><div class="info"><b>${esc(h.title)}</b> <em class="bdg ok">إجازة رسمية للإداريين</em><br><small style="color:var(--mu)">${fmt(h.from)}${h.to!==h.from?' ← '+fmt(h.to):''}</small></div>${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delHoliday('${h.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`:'<div class="emp">لا توجد إجازات عامة مسجلة في هذه السنة.</div>');
+      (hList.length?`<div class="pgl">${hList.map(h=>`<div class="lv-card"><div class="info"><b>${esc(h.title)}</b> <em class="bdg ok">${h.cat&&h.cat!=='all'?catName(h.cat):'إجازة رسمية للإداريين'}</em><br><small style="color:var(--mu)">${fmt(h.from)}${h.to!==h.from?' ← '+fmt(h.to):''}</small></div>${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delHoliday('${h.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`:'<div class="emp">لا توجد إجازات عامة مسجلة في هذه السنة.</div>');
   }else if(U.ltab==='records'){
     const recBar=`<div class="hint" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>عدد السجلات المعروضة: <b>${ar(lvs.length)}</b> (${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)})</span><button class="ib sm pri" onclick="printLeaveRecords()">${ic('print')} طباعة سجل الإجازات والغيابات</button></div>`;
     content=recBar+(lvs.length?`<div class="pgl">${lvs.map(l=>{
@@ -3329,24 +3607,34 @@ function render(){
   document.body.classList.toggle('no-edit',!can('emp','edit'));
   document.body.classList.toggle('no-del',!can('emp','del'));
   setSyncUi(FB.connected?_fbState==='err'?'err':'ok':'loc');
+  const empMode=isEmpOnly();
+  document.body.classList.toggle('emp-mode',empMode);
+  if(empMode&&(v==='settings'||v==='records')){U.view='home';return render()}
+  const tb2=document.querySelector('.tb2'),midEl=tb2?tb2.querySelector('.mid'):null,bHEl=document.getElementById('bH'),bNEl=document.getElementById('bN'),mREl=document.getElementById('mR');
+  if(tb2&&midEl&&bHEl&&bNEl){
+    if(empMode){if(bHEl.parentElement!==tb2||bHEl.previousElementSibling!==bNEl)tb2.insertBefore(bHEl,bNEl.nextSibling)}
+    else{if(bHEl.parentElement!==midEl)midEl.insertBefore(bHEl,mREl||null)}
+  }
   document.getElementById('bH').classList.toggle('pri',v==='home');
   document.getElementById('mR').classList.toggle('pri',v==='records');
   document.getElementById('bS').classList.toggle('pri',v==='settings');
+  const bMe=document.getElementById('bMe');if(bMe)bMe.classList.toggle('pri',v==='myprofile');
   const bLv=document.getElementById('bLv');if(bLv)bLv.classList.toggle('pri',v==='leaves');
   const bReq=document.getElementById('bReq');
   if(bReq){bReq.classList.toggle('pri',v==='requests');const pc=curUser()&&canApproveReq()?pendingReqCount():0;let rb=bReq.querySelector('.nbdg');if(pc){if(!rb){rb=document.createElement('em');rb.className='nbdg';bReq.appendChild(rb)}rb.textContent=ar(pc)}else if(rb)rb.remove()}
   const bN=document.getElementById('bN');
   if(bN){const ac=curUser()?((isEmpOnly()?0:allLeaveAlerts(now.getFullYear()).length)+unreadNotifCount()):0;let b=bN.querySelector('.nbdg');if(ac){if(!b){b=document.createElement('em');b.className='nbdg';bN.appendChild(b)}b.textContent=ar(ac)}else if(b)b.remove()}
   document.querySelector('.row').classList.toggle('hm',v==='home');
-  tb.classList.toggle('off',v==='records'||v==='home'||v==='settings');tb.classList.toggle('ph',v==='programs'||v==='leaves'||v==='requests');
+  tb.classList.toggle('off',v==='records'||v==='myprofile'||v==='home'||v==='settings');tb.classList.toggle('ph',v==='programs'||v==='leaves'||v==='requests');
   renderSide();
   const inPv=v==='programs'&&!!U.pv;
-  document.getElementById('mh').classList.toggle('off',v==='home'||inPv);
+  document.getElementById('mh').classList.toggle('off',v==='home'||v==='myprofile'||inPv);
   document.getElementById('body').classList.toggle('pview',inPv);
   document.getElementById('bP').classList.toggle('pri',v==='programs');
   if(v==='home'){document.getElementById('body').innerHTML=homeHtml();startHomeTick();return}
   stopHomeTick();
   if(v==='settings'){document.getElementById('body').innerHTML=U.stab==='facility'?facilitySettingsHtml():U.stab==='pass'?passSettingsHtml():U.stab==='users'?usersSettingsHtml():U.stab==='audit'?auditSettingsHtml():U.stab==='firebase'?fbSettingsHtml():(U.stab==='about'||U.about)?aboutHtml():`<div class="emp">${ic('gear','big')}<br>اختر إجراءً من القائمة الجانبية.</div>`;return}
+  if(v==='myprofile'){const me=curEmp();document.getElementById('body').innerHTML=me?profile(me.id):'<div class="emp">لا يوجد ملف موظف مرتبط بهذا الحساب.</div>';return}
   if(v==='records'){document.getElementById('body').innerHTML=profile();return}
   if(v==='leaves'){tb.innerHTML=leavesHead();document.getElementById('body').innerHTML=leavesBody();return}
   if(v==='requests'){tb.innerHTML=reqHead();document.getElementById('body').innerHTML=reqBody();return}
@@ -3561,7 +3849,7 @@ function empSave(id){
 }
 
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='medbox-hr.json';a.click()}
-function imp(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.depts||!j.nurses)throw 0;S=j;S.sched=S.sched||{};S.shiftTypes=S.shiftTypes||[...DEF_SHIFTS];mig();save();U.dept='all';render()}catch(x){toast('ملف غير صالح')}};r.readAsText(f);e.target.value=''}
+function imp(e){if(!guard('full','استيراد قاعدة البيانات يتطلب صلاحية التحكم الكلي')){e.target.value='';return}const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.depts||!j.nurses)throw 0;S=j;S.sched=S.sched||{};S.shiftTypes=S.shiftTypes||[...DEF_SHIFTS];mig();save();U.dept='all';render()}catch(x){toast('ملف غير صالح')}};r.readAsText(f);e.target.value=''}
 
 /* ===== السحب لليمين = رجوع ===== */
 function goBack(){
