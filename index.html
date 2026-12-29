@@ -681,6 +681,8 @@ function seed(){
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.depts)S=seed();
 if(!S.shiftTypes)S.shiftTypes=[...DEF_SHIFTS];
+const APP_PUBLIC_URL='https://medboxhr.github.io/HR/';
+const _AR_LAT={'أ':'a','إ':'i','آ':'a','ا':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ؤ':'w','ئ':'y'};
 mig();
 const SNAP_KEY='hr_auto_snapshots_v1',PEND_KEY='hr_pending_sync_v1';
 let _fbTimer=null,_fbPoll=null,_fbSaving=false,_fbState='loc',_lastConnMode='',_lastSnapRev='',_pendingSync=0;
@@ -1290,8 +1292,7 @@ function doLogout(){
 }
 
 /* ===== توليد المعرّفات وكلمات السر ومشاركة الحسابات عبر واتساب ===== */
-const APP_PUBLIC_URL='https://medboxhr.github.io/HR/';
-const _AR_LAT={'أ':'a','إ':'i','آ':'a','ا':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ؤ':'w','ئ':'y'};
+
 function firstEnToken(name,enName){
   const en=String(enName||'').trim().split(/\s+/)[0]||'';
   let tok=en.replace(/[^a-zA-Z]/g,'').toLowerCase();
