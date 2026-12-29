@@ -508,7 +508,35 @@ body.emp-mode #bMe{display:inline-flex!important}
 .bh-sel{appearance:auto;background:rgba(7,144,172,.08);border:1px solid rgba(7,144,172,.22);border-radius:9px;padding:3px 7px;font-family:inherit;font-size:13px;font-weight:700;color:var(--pd);cursor:pointer;outline:none}
 .bh-sel:hover,.bh-sel:focus{border-color:var(--p);background:rgba(7,144,172,.14)}
 .lv-bh-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
-@media(max-width:640px){.u-grid{grid-template-columns:1fr;padding:10px}.lv-bh-acts{width:100%;margin-inline-start:0}}
+/* ===== تثبيت عمود أرقام الأسابيع + شريط التمرير الموحّد ===== */
+.wkw{overscroll-behavior:contain;touch-action:pan-x pan-y}
+.wk .wn{position:sticky;right:0;z-index:3;box-shadow:-3px 0 8px rgba(14,42,50,.12)}
+.day-wrap .xs{overscroll-behavior:contain;touch-action:pan-x pan-y}
+.blk.pblk>.ptabs{padding:5px 8px;gap:4px}
+.blk.pblk>.ptabs .tab{padding:5px 9px;font-size:12px;white-space:nowrap}
+.blk.pblk>.bh.lv-bh{padding:8px 10px}
+.lv-scroll{flex:1;min-height:0;overflow:auto}
+.sh-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12px;font-weight:600;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+.sh-bar label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin:0;flex-shrink:0}
+.sh-srt-wrap{position:relative;display:inline-flex;flex-shrink:0}
+.sh-srt-menu{position:fixed;z-index:999;min-width:140px;background:#fff;border:1px solid rgba(7,144,172,.22);border-radius:12px;box-shadow:0 8px 24px rgba(14,42,50,.16);padding:4px;display:none;flex-direction:column;gap:2px}
+.sh-srt-menu.open{display:flex}
+.sh-srt-menu button{border:0;background:transparent;color:var(--tx);padding:7px 10px;border-radius:8px;font:inherit;font-size:12.5px;font-weight:600;text-align:right;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sh-srt-menu button:hover{background:rgba(7,144,172,.09)}
+.sh-srt-menu button.on{background:var(--p);color:#fff}
+@media(max-width:640px){
+  .u-grid{grid-template-columns:1fr;padding:10px}
+  .lv-bh-acts{width:100%;margin-inline-start:0;gap:4px}
+  .lv-bh-acts .ib{padding:5px 7px;font-size:11.5px;flex:1 1 auto;justify-content:center}
+  #pbh{padding:6px 8px;row-gap:5px}
+  #pbh .pbh-top{font-size:12.5px;gap:5px;flex-wrap:nowrap;align-items:center}
+  #pbh .pbh-top>span:first-of-type{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #pbh .pbh-dt{margin-inline-start:auto;font-size:11px;padding:2px 7px;flex-shrink:0}
+  #pbh .pbh-act{width:100%;gap:4px;padding-top:5px;justify-content:space-between}
+  #pbh .pbh-act .ib{flex:1 1 0;justify-content:center;padding:5px 6px;font-size:11.5px;white-space:nowrap}
+  .blk.pblk>.ptabs{padding:4px 6px;gap:3px}
+  .blk.pblk>.ptabs .tab{padding:4px 8px;font-size:11.5px}
+}
 </style>
 </head>
 <body>
@@ -2836,25 +2864,37 @@ function togShiftsRepOpt(id,key,val){
   const pv=document.getElementById('shiftsRepMain');if(pv)pv.innerHTML=h;
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
 }
+function togShiftSortMenu(ev,pid){
+  ev.stopPropagation();
+  let m=document.getElementById('shSrtMenu');
+  if(m&&m.classList.contains('open')){m.classList.remove('open');return}
+  if(!m){m=document.createElement('div');m.id='shSrtMenu';m.className='sh-srt-menu';document.body.appendChild(m);document.addEventListener('click',()=>m.classList.remove('open'))}
+  const cur=(window._shRepOpts&&window._shRepOpts.sort)||'name';
+  const items=[['name','حسب الأسماء'],['day','حسب الأيام'],['date','حسب التاريخ']];
+  m.innerHTML=items.map(it=>`<button type="button" class="${cur===it[0]?'on':''}" onclick="setShiftSort('${pid}','${it[0]}')"><span>${it[1]}</span>${cur===it[0]?ic('check'):''}</button>`).join('');
+  const r=ev.currentTarget.getBoundingClientRect();
+  m.style.top=(r.bottom+4)+'px';
+  m.style.left=Math.max(8,Math.min(window.innerWidth-152,r.right-144))+'px';
+  m.classList.add('open');
+}
+function setShiftSort(pid,val){
+  const m=document.getElementById('shSrtMenu');if(m)m.classList.remove('open');
+  togShiftsRepOpt(pid,'sort',val);
+  const b=document.getElementById('shSrtBtn');
+  if(b){const lbl=val==='day'?'حسب الأيام':val==='date'?'حسب التاريخ':'حسب الأسماء';b.title='ترتيب: '+lbl}
+}
 function shiftsTab(p){
   const opts=window._shRepOpts||(window._shRepOpts={nurse:true,midwife:true,showDates:true,sort:'name'});
   const h=buildMonthlyShiftsReportHtml(p,opts);
   const ps=document.getElementById('printSheet');if(ps)ps.innerHTML=h;
-  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(7,144,172,.08);font-size:12.5px;font-weight:600;flex-wrap:wrap">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <span style="color:var(--pd)">خيارات التقرير والطباعة:</span>
-      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.nurse?'checked':''} onchange="togShiftsRepOpt('${p.id}','nurse',this.checked)"> التمريض</label>
-      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.midwife?'checked':''} onchange="togShiftsRepOpt('${p.id}','midwife',this.checked)"> القبالة</label>
-      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="checkbox" ${opts.showDates?'checked':''} onchange="togShiftsRepOpt('${p.id}','showDates',this.checked)"> إظهار تواريخ الدوارة</label>
-      <label style="display:inline-flex;align-items:center;gap:5px;margin:0">الترتيب:
-        <select class="hs" style="padding:3px 6px;font-size:12px" onchange="togShiftsRepOpt('${p.id}','sort',this.value)">
-          <option value="name" ${(opts.sort||'name')==='name'?'selected':''}>حسب الأسماء</option>
-          <option value="day" ${opts.sort==='day'?'selected':''}>حسب الأيام</option>
-          <option value="date" ${opts.sort==='date'?'selected':''}>حسب التاريخ</option>
-        </select>
-      </label>
-    </div>
-    <button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>
+  const curLbl=opts.sort==='day'?'حسب الأيام':opts.sort==='date'?'حسب التاريخ':'حسب الأسماء';
+  return `<div class="sh-bar">
+    <label><input type="checkbox" ${opts.nurse?'checked':''} onchange="togShiftsRepOpt('${p.id}','nurse',this.checked)"> التمريض</label>
+    <label><input type="checkbox" ${opts.midwife?'checked':''} onchange="togShiftsRepOpt('${p.id}','midwife',this.checked)"> القبالة</label>
+    <label><input type="checkbox" ${opts.showDates?'checked':''} onchange="togShiftsRepOpt('${p.id}','showDates',this.checked)"> تواريخ الدوارة</label>
+    <span style="flex:1"></span>
+    <div class="sh-srt-wrap"><button type="button" class="ib sm sq" id="shSrtBtn" title="ترتيب: ${curLbl}" aria-label="ترتيب" onclick="togShiftSortMenu(event,'${p.id}')">${ic('sort')}</button></div>
+    <button type="button" class="ib sm pri" onclick="doSheetPrint()" style="flex-shrink:0">${ic('print')} طباعة</button>
   </div>
   <div id="shiftsRepMain" style="overflow:auto">${h}</div>`;
 }
@@ -2931,7 +2971,7 @@ function progGrid(p){
     U.ptab==='shifts'?`<span style="flex:1"></span><button class="ib sm pri" onclick="doSheetPrint()">${ic('print')} طباعة التقرير</button>`:
     U.ptab==='daystaff'?'':
     `<span style="flex:1"></span><button class="ib sm pri" onclick="U.ptab='shifts';render()">${ic('chart')} تقرير عدد المناوبات</button>`;
-  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','edit')&&p.status==='approved'?(p.published?`<em class="bdg pub">منشور</em><button class="ib sm" title="إلغاء النشر" onclick="unpublishProg('${p.id}')">${ic('x')} إلغاء النشر</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="publishProg('${p.id}')">${ic('up')} نشر</button>`):(p.published?`<em class="bdg pub">منشور</em>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ البرنامج</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
+  return `${U.pedit?'<div class="etag" style="margin-bottom:-6px"><span>وضع التعديل</span></div>':''}<div class="blk pblk ${U.pedit?'':'ro'}"><div class="bh" id="pbh"><div class="pbh-top">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برنامج رقم ${ar(p.no)} · ${nm}</span> <em class="bdg">${noteOf(p)}</em><span class="pbh-dt">${MONTHS[p.m]} ${ar(p.y)}</span></div><div class="pbh-act">${U.pedit?`<button class="ib sm pri" onclick="saveProgEdits()">${ic('check')} حفظ التعديلات</button>`:(can('prog','edit')?`<button class="ib sm pri" onclick="enterProgEdit('${p.id}')">${ic('edit')} تعديل</button>`:'')}${can('prog','edit')&&p.status==='approved'?(p.published?`<em class="bdg pub">منشور</em><button class="ib sm" title="إلغاء النشر" onclick="unpublishProg('${p.id}')">${ic('x')} إلغاء النشر</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="publishProg('${p.id}')">${ic('up')} نشر</button>`):(p.published?`<em class="bdg pub">منشور</em>`:'')}${can('prog','add')?`<button class="ib sm" onclick="copyProgModal('${p.id}')">${ic('down')} نسخ</button>`:''}<button class="ib sm" onclick="closeProg()">${ic('back')} رجوع</button></div></div>
    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ptab===t[0]?'on':''}" onclick="U.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}${prBtn}</div>
    <div class="pbody ${U.ptab==='day'?'daym':''}">${U.ptab==='day'?dayTab(p):U.ptab==='sum'?sumTab(p):U.ptab==='shifts'?shiftsTab(p):U.ptab==='daystaff'?dayStaffTab(p):weeksHtml(p)}</div></div>`;
 }
@@ -2942,7 +2982,7 @@ function progBody(){
   if(P){if(empOnly&&!P.published)return '<div class="emp">هذا البرنامج غير منشور حالياً.</div>';return progGrid(P)}
   const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP();
   const l=S.programs.filter(x=>x.cat===U.pc&&(!empOnly||x.published)).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
-  return `<div class="blk"><div class="bh">${ic('cal')} برامج دوام ${nm} (${ar(l.length)})</div>`+
+  return `<div class="blk pblk"><div class="bh">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>برامج دوام ${nm} (${ar(l.length)})</span></div><div class="lv-scroll">`+
    (l.length?`<div class="u-grid">${l.map(x=>{
      const pubBtn=(can('prog','edit')&&x.status==='approved')?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')} إلغاء</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):'';
      const acts=`${pubBtn}${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')} تعديل</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')} حذف</button>`:''}`;
@@ -2958,7 +2998,7 @@ function progBody(){
        ${acts?`<div class="u-card-acts">${acts}</div>`:''}
      </div>`;
    }).join('')}</div>`
-   :`<div class="emp">${empOnly?'لا توجد برامج منشورة لهذا الكادر حالياً.':'لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».'}</div>`)+'</div>';
+   :`<div class="emp">${empOnly?'لا توجد برامج منشورة لهذا الكادر حالياً.':'لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».'}</div>`)+'</div></div>';
 }
 
 /* ===== تقسيمات اليوم والأقسام والحساب والإجازات ===== */
@@ -3580,7 +3620,7 @@ function leavesBody(){
       <div class="xs sum"><table style="min-width:860px"><thead><tr><th class="f">العنصر</th><th>ساعات البرنامج</th>${LV.map(v=>`<th>${v[1]}</th>`).join('')}<th>مجموع أيام الغياب/الإجازة</th></tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:20px">لا توجد بيانات.</td></tr>'}</tbody></table></div>`;
   }
   const y0=Math.min(now.getFullYear()-3,yr),y1=Math.max(now.getFullYear()+2,yr),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
-  const titlePick=`<div class="lv-title-pick">${ic('cal')} نظام الإجازات · <select class="bh-sel" aria-label="اختيار الشهر" onchange="U.lm=this.value==='all'?'all':+this.value;render()"><option value="all" ${mo==='all'?'selected':''}>كل السنة</option>${MONTHS.map((m,i)=>`<option value="${i}" ${mo===i?'selected':''}>${m}</option>`).join('')}</select><select class="bh-sel" aria-label="اختيار السنة" onchange="U.ly=+this.value;render()">${ys.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${ar(y)}</option>`).join('')}</select></div>`;
+  const titlePick=`<div class="lv-title-pick">${U.hide?`<button class="ib sq" id="bTp" title="إظهار القائمة الجانبية" aria-label="إظهار القائمة الجانبية" onclick="togSide()">${ic('menu')}</button>`:""}${ic('cal')} <span>نظام الإجازات ·</span> <select class="bh-sel" aria-label="اختيار الشهر" onchange="U.lm=this.value==='all'?'all':+this.value;render()"><option value="all" ${mo==='all'?'selected':''}>كل السنة</option>${MONTHS.map((m,i)=>`<option value="${i}" ${mo===i?'selected':''}>${m}</option>`).join('')}</select><select class="bh-sel" aria-label="اختيار السنة" onchange="U.ly=+this.value;render()">${ys.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${ar(y)}</option>`).join('')}</select></div>`;
   const bhActs=`<div class="lv-bh-acts">
     ${!empView&&can('lv','add')?`<button class="ib sm" onclick="holidayForm()">${ic('cal')} إضافة عطلة رسمية</button>`:''}
     ${!empView&&can('lv','edit')?`<button class="ib sm" onclick="leaveCfgForm()" title="تحديد الحد الأقصى السنوي">${ic('sliders')} الحدود</button>`:''}
@@ -3588,8 +3628,8 @@ function leavesBody(){
     <button class="ib sm" onclick="printMonthlyLeaves()" title="طباعة التقرير الشهري">${ic('print')} طباعة التقرير الشهري</button>
     ${empView?`<button class="ib sm pri" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:(can('lv','add')?`<button class="ib sm pri" onclick="leaveForm()">${ic('plus')} تسجيل إجازة</button>`:'')}
   </div>`;
-  return `<div class="blk"><div class="bh lv-bh">${titlePick}${bhActs}</div>
-    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ltab===t[0]?'on':''}" onclick="U.ltab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>${kpis}${alBanner}${content}</div>`;
+  return `<div class="blk pblk"><div class="bh lv-bh">${titlePick}${bhActs}</div>
+    <div class="ptabs">${T.map(t=>`<button class="tab ${U.ltab===t[0]?'on':''}" onclick="U.ltab='${t[0]}';render()">${t[1]}</button>`).join('')}</div><div class="lv-scroll">${kpis}${alBanner}${content}</div></div>`;
 }
 
 function dayTab(P){
@@ -3668,7 +3708,7 @@ function render(){
   renderSide();
   const inPv=v==='programs'&&!!U.pv;
   document.getElementById('mh').classList.toggle('off',v==='home'||v==='myprofile'||inPv);
-  document.getElementById('body').classList.toggle('pview',inPv);
+  document.getElementById('body').classList.toggle('pview',inPv||v==='leaves'||v==='programs');
   document.getElementById('bP').classList.toggle('pri',v==='programs');
   if(v==='home'){document.getElementById('body').innerHTML=homeHtml();startHomeTick();return}
   stopHomeTick();
@@ -3902,6 +3942,39 @@ function goBack(){
 }
 function backHint(){const e=document.createElement('div');e.className='bkh';e.innerHTML=ic('back');document.body.appendChild(e);setTimeout(()=>e.remove(),700)}
 let _t=null;
+/* ===== قفل اتجاه التمرير باللمس (أفقي أو عمودي فقط) للجداول ===== */
+(function(){
+  let ax=null;
+  document.addEventListener('touchstart',e=>{
+    const el=e.target.closest('.wkw,.day-wrap .xs');
+    if(e.touches.length===1&&el){
+      const t=e.touches[0];
+      ax={el,x:t.clientX,y:t.clientY,sl:el.scrollLeft,st:el.scrollTop,dir:null};
+    }else{ax=null}
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!ax||e.touches.length!==1)return;
+    const t=e.touches[0],dx=t.clientX-ax.x,dy=t.clientY-ax.y;
+    if(!ax.dir){
+      if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+      ax.dir=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+    }
+    const target=ax.el;
+    if(ax.dir==='x'){
+      e.preventDefault();
+      target.scrollLeft=ax.sl-dx;
+    }else{
+      e.preventDefault();
+      if(target.scrollHeight>target.clientHeight)target.scrollTop=ax.st-dy;
+      else{
+        const p=target.closest('.pbody,.lv-scroll');
+        if(p)p.scrollTop=p.scrollTop-dy*0.45;
+      }
+    }
+  },{passive:false});
+  document.addEventListener('touchend',()=>{ax=null},{passive:true});
+  document.addEventListener('touchcancel',()=>{ax=null},{passive:true});
+})();
 document.addEventListener('touchstart',e=>{const t=e.touches[0];_t=e.touches.length===1&&!e.target.closest('table,.xs,.wkw,.tabs,.ptabs,input,select,textarea,.md')?{x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true});
 document.addEventListener('touchend',e=>{if(!_t)return;const t=e.changedTouches[0],dx=t.clientX-_t.x,dy=t.clientY-_t.y,dt=Date.now()-_t.t;_t=null;
   if(dx>80&&Math.abs(dy)<dx*.5&&dt<700&&goBack())backHint()},{passive:true});
