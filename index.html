@@ -488,6 +488,27 @@ body.no-del .d .ed.dng,body.no-del #selBtn{display:none!important}
 body.emp-mode #bS,body.emp-mode #mR{display:none!important}
 body.emp-mode #bMe{display:inline-flex!important}
 .bdg.pub{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}
+/* ===== تصميم موحّد لبطاقات الطلبات والبرامج الشهرية ===== */
+.u-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:10px;padding:12px 14px}
+.u-card{display:flex;flex-direction:column;justify-content:space-between;background:rgba(255,255,255,.88);border:1px solid rgba(7,144,172,.18);border-radius:14px;padding:12px 13px;gap:10px;box-shadow:0 2px 8px rgba(14,42,50,.04);transition:border-color .15s,box-shadow .15s,transform .12s}
+.u-card.clickable{cursor:pointer}
+.u-card.clickable:hover{border-color:var(--p);box-shadow:0 4px 14px rgba(7,144,172,.13);transform:translateY(-1px)}
+.u-card.on{border-color:var(--p);background:rgba(7,144,172,.08);box-shadow:0 0 0 2px rgba(7,144,172,.18)}
+.u-card.alrt{border-color:#fca5a5;background:#fef2f2}
+.u-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.u-card-title{font-size:14px;font-weight:700;color:var(--pd);line-height:1.4}
+.u-card-badges{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.u-card-meta{font-size:12.5px;color:#334155;line-height:1.65;display:flex;flex-direction:column;gap:3px}
+.u-card-meta small{color:var(--mu);font-size:11.8px}
+.u-card-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid rgba(7,144,172,.12);padding-top:9px;margin-top:auto}
+.u-card-acts .ib{flex:1 1 auto;justify-content:center;min-width:64px;padding:6px 8px;font-size:12px}
+/* ===== شريط عنوان نظام الإجازات المدمج ===== */
+.lv-bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
+.lv-title-pick{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:700;color:var(--pd)}
+.bh-sel{appearance:auto;background:rgba(7,144,172,.08);border:1px solid rgba(7,144,172,.22);border-radius:9px;padding:3px 7px;font-family:inherit;font-size:13px;font-weight:700;color:var(--pd);cursor:pointer;outline:none}
+.bh-sel:hover,.bh-sel:focus{border-color:var(--p);background:rgba(7,144,172,.14)}
+.lv-bh-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+@media(max-width:640px){.u-grid{grid-template-columns:1fr;padding:10px}.lv-bh-acts{width:100%;margin-inline-start:0}}
 </style>
 </head>
 <body>
@@ -555,6 +576,7 @@ const IC={"plus": "<path d=\"M12 5v14M5 12h14\"/>", "menu": "<path d=\"M4 7h16M4
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 IC.check='<path d="m5 12 5 5 9-10"/>';
 IC.chd='<path d="m6 9 6 6 6-6"/>';
+IC.sliders='<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4M4 12h16"/>';
 IC.cam='<path d="M4 8h3l2-2h6l2 2h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>';
 IC.file='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6m0-6-2.5 2.5M12 11l2.5 2.5"/>';
 IC.scan='<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M5 12h14"/>';
@@ -1459,15 +1481,19 @@ function reqBody(){
   const stBadge=s=>s==='approved'?'<em class="bdg ok">تمت الموافقة</em>':s==='rejected'?'<em class="bdg dng">مرفوض</em>':'<em class="bdg warn">قيد الانتظار</em>';
   return `<div class="blk"><div class="bh">${ic('req')} ${mgr?'جميع طلبات العناصر':'طلباتي المقدّمة'} (${ar(all.length)})</div>
     <div class="ptabs">${T.map(t=>`<button class="tab ${U.rtab===t[0]?'on':''}" onclick="U.rtab='${t[0]}';render()">${t[1]} (${ar(t[0]==='all'?all.length:all.filter(x=>x.status===t[0]).length)})</button>`).join('')}</div>
-    ${list.length?`<div class="pgl">${list.map(r=>`<div class="lv-card ${r.status==='rejected'?'alrt':''}"><div class="info">
-      <b>${esc(r.empName||nameOf(r.empId))}</b> ${stBadge(r.status)}<br>
-      <em class="bdg">${reqTypeName(r.type)}</em> · <small style="color:var(--mu)">${fmt(r.from)}${r.to&&r.to!==r.from?' ← '+fmt(r.to):''}${r.earlyTime?' · الساعة '+esc(r.earlyTime):''}</small>
-      ${subLabel(r)?`<br><small>البديل: <b>${esc(subLabel(r))}</b></small>`:''}
-      ${r.reason?`<br><small style="color:var(--mu)">السبب: ${esc(r.reason)}</small>`:''}
-      ${r.decidedBy?`<br><small style="color:var(--mu)">القرار بواسطة: ${esc(r.decidedBy)}${r.adminNote?' — '+esc(r.adminNote):''}</small>`:''}
-    </div>
-    ${mgr&&r.status==='pending'?`<div style="display:flex;flex-direction:column;gap:4px"><button class="ib sm pri" onclick="approveReq('${r.id}')">${ic('check')} موافقة</button><button class="ib sm dng" onclick="rejectReq('${r.id}')">${ic('x')} رفض</button></div>`:''}
-    ${(mgr||r.status==='pending')?`<button class="ib sm dng" title="حذف" onclick="delReq('${r.id}')">${ic('trash')}</button>`:''}
+    ${list.length?`<div class="u-grid">${list.map(r=>`<div class="u-card ${r.status==='rejected'?'alrt':''}">
+      <div class="u-card-top">
+        <div class="u-card-title">${esc(r.empName||nameOf(r.empId))}</div>
+        <div class="u-card-badges">${stBadge(r.status)}</div>
+      </div>
+      <div class="u-card-meta">
+        <div><em class="bdg">${reqTypeName(r.type)}</em></div>
+        <div><small>التاريخ:</small> <b>${fmt(r.from)}${r.to&&r.to!==r.from?' ← '+fmt(r.to):''}</b>${r.earlyTime?` <small>· الساعة ${esc(r.earlyTime)}</small>`:''}</div>
+        ${subLabel(r)?`<div><small>البديل:</small> <b>${esc(subLabel(r))}</b></div>`:''}
+        ${r.reason?`<div><small>السبب: ${esc(r.reason)}</small></div>`:''}
+        ${r.decidedBy?`<div><small>القرار بواسطة: ${esc(r.decidedBy)}${r.adminNote?' — '+esc(r.adminNote):''}</small></div>`:''}
+      </div>
+      ${mgr&&r.status==='pending'?`<div class="u-card-acts"><button class="ib sm pri" onclick="approveReq('${r.id}')">${ic('check')} موافقة</button><button class="ib sm dng" onclick="rejectReq('${r.id}')">${ic('x')} رفض</button></div>`:''}
     </div>`).join('')}</div>`:'<div class="emp">لا توجد طلبات في هذا القسم حالياً.</div>'}
   </div>`;
 }
@@ -2917,7 +2943,21 @@ function progBody(){
   const nm=PROGS.find(c=>c[0]===U.pc)[1],cs=selP();
   const l=S.programs.filter(x=>x.cat===U.pc&&(!empOnly||x.published)).sort((a,b)=>b.y-a.y||b.m-a.m||b.no-a.no);
   return `<div class="blk"><div class="bh">${ic('cal')} برامج دوام ${nm} (${ar(l.length)})</div>`+
-   (l.length?`<div class="pgl">${l.map(x=>`<div class="pg ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')"><span><b>برنامج رقم ${ar(x.no)}</b> · ${MONTHS[x.m]} ${ar(x.y)}<br><em class="bdg">${noteOf(x)}</em>${x.published?' <em class="bdg pub">منشور</em>':''}</span>${can('prog','edit')&&x.status==='approved'?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')}</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):''}${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')}</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`
+   (l.length?`<div class="u-grid">${l.map(x=>{
+     const pubBtn=(can('prog','edit')&&x.status==='approved')?(x.published?`<button class="ib sm" title="إلغاء النشر" onclick="event.stopPropagation();unpublishProg('${x.id}')">${ic('x')} إلغاء</button>`:`<button class="ib sm pri" title="نشر البرنامج للموظفين" onclick="event.stopPropagation();publishProg('${x.id}')">${ic('up')} نشر</button>`):'';
+     const acts=`${pubBtn}${can('prog','add')?`<button class="ib sm" title="نسخ البرنامج" onclick="event.stopPropagation();copyProgModal('${x.id}')">${ic('down')} نسخ</button>`:''}${can('prog','edit')?`<button class="ib sm" title="تعديل" onclick="event.stopPropagation();openProg('${x.id}',1)">${ic('edit')} تعديل</button>`:''}${can('prog','del')?`<button class="ib sm dng" title="حذف" onclick="event.stopPropagation();delProg('${x.id}')">${ic('trash')} حذف</button>`:''}`;
+     return `<div class="u-card clickable ${cs&&cs.id===x.id?'on':''}" onclick="openProg('${x.id}')">
+       <div class="u-card-top">
+         <div class="u-card-title">برنامج رقم ${ar(x.no)}</div>
+         <div class="u-card-badges"><em class="bdg">${noteOf(x)}</em>${x.published?'<em class="bdg pub">منشور</em>':''}</div>
+       </div>
+       <div class="u-card-meta">
+         <div><small>الشهر:</small> <b>${MONTHS[x.m]} ${ar(x.y)}</b></div>
+         <div><small>الكادر:</small> ${esc(nm)}</div>
+       </div>
+       ${acts?`<div class="u-card-acts">${acts}</div>`:''}
+     </div>`;
+   }).join('')}</div>`
    :`<div class="emp">${empOnly?'لا توجد برامج منشورة لهذا الكادر حالياً.':'لا توجد برامج مضافة لهذا الكادر. اختر السنة والشهر ثم اضغط «إنشاء برنامج جديد».'}</div>`)+'</div>';
 }
 
@@ -3489,17 +3529,7 @@ function printMonthlyLeaves(){
     <div class="act"><button class="ib pri" onclick="doSheetPrint()">${ic('print')} طباعة الآن</button><button class="ib" onclick="closeM()">إغلاق</button></div>`);
   ov.querySelector('.md').classList.add('wide');
 }
-function leavesHead(){
-  const y0=Math.min(now.getFullYear()-3,U.ly),y1=Math.max(now.getFullYear()+2,U.ly),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
-  const empView=isEmpOnly();
-  const empOnly=empView&&!can('lv','view');
-  return `<select class="hs" onchange="U.ly=+this.value;render()">${ys.map(y=>`<option value="${y}" ${y===U.ly?'selected':''}>${ar(y)}</option>`).join('')}</select>
-   <select class="hs" onchange="U.lm=this.value==='all'?'all':+this.value;render()"><option value="all" ${U.lm==='all'?'selected':''}>كل السنة</option>${MONTHS.map((m,i)=>`<option value="${i}" ${U.lm===i?'selected':''}>${m}</option>`).join('')}</select>
-   ${!empView&&can('lv','edit')?`<button class="ib sm" onclick="leaveCfgForm()" title="تحديد الحد الأقصى السنوي">${ic('gear')} الحدود (بأجر ${ar(S.leaveCfg.maxPaid)} · بلا أجر ${ar(S.leaveCfg.maxUnpaid)})</button>`:''}
-   <span style="flex:1"></span>
-   ${!empView&&can('lv','add')?`<button class="ib" onclick="holidayForm()">${ic('cal')} إجازة عامة (عطلة رسمية)</button>`:''}
-   ${empView?`<button class="ib pri" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:(can('lv','add')?`<button class="ib pri" onclick="leaveForm()">${ic('plus')} تسجيل إجازة</button>`:'')}`;
-}
+function leavesHead(){return ''}
 function leavesBody(){
   const yr=U.ly,mo=U.lm,empView=isEmpOnly(),me=curEmp(),mc=myEmpCat();
   const selfOnlyTab=empView&&(U.ltab==='balances'||U.ltab==='monthly');
@@ -3526,7 +3556,7 @@ function leavesBody(){
     content=`<div class="hint" style="padding:8px 14px">عند إضافة إجازة عامة تُعلن تلقائياً كإجازة رسمية لجميع الموظفين الإداريين (${ar(admCnt)} موظف إداري) دون خصم من أرصدتهم السنوية.</div>`+
       (hList.length?`<div class="pgl">${hList.map(h=>`<div class="lv-card"><div class="info"><b>${esc(h.title)}</b> <em class="bdg ok">${h.cat&&h.cat!=='all'?catName(h.cat):'إجازة رسمية للإداريين'}</em><br><small style="color:var(--mu)">${fmt(h.from)}${h.to!==h.from?' ← '+fmt(h.to):''}</small></div>${can('lv','del')?`<button class="ib sm dng" title="حذف" onclick="delHoliday('${h.id}')">${ic('trash')}</button>`:''}</div>`).join('')}</div>`:'<div class="emp">لا توجد إجازات عامة مسجلة في هذه السنة.</div>');
   }else if(U.ltab==='records'){
-    const recBar=`<div class="hint" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>عدد السجلات المعروضة: <b>${ar(lvs.length)}</b> (${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)})</span><button class="ib sm pri" onclick="printLeaveRecords()">${ic('print')} طباعة سجل الإجازات والغيابات</button></div>`;
+    const recBar=`<div class="hint" style="padding:6px 14px">عدد السجلات المعروضة: <b>${ar(lvs.length)}</b> (${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)})</div>`;
     content=recBar+(lvs.length?`<div class="pgl">${lvs.map(l=>{
       const ev=evalAnnualLeaves(l.emp,yr),bl=ev.byLeave[l.id]||{totalDays:1,convToUnpaid:0,convToAbsence:0};
       const convTag=bl.convToAbsence?`<em class="bdg dng">حُوِّل ${ar(bl.convToAbsence)} يوم ← غياب</em>`:bl.convToUnpaid?`<em class="bdg warn">حُوِّل ${ar(bl.convToUnpaid)} يوم ← بلا أجر</em>`:'';
@@ -3546,10 +3576,19 @@ function leavesBody(){
       const stP=prog?stats(prog)[e.id]:null;
       return `<tr><td>${esc(e.name)}${ev.alert?' <em class="bdg dng">⚠ تنبيه</em>':''}</td><td>${stP?fH(stP.h):'—'}</td>${LV.map(v=>`<td>${v[0]==='delay'?(mc.delay?`${ar(mc.delay)} (${ar(dm)} د)`:'—'):(mc[v[0]]?ar(mc[v[0]]):'—')}</td>`).join('')}<td><b>${totOff?ar(totOff):'—'}</b></td></tr>`;
     }).join('');
-    content=`<div class="hint" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>التقرير الشهري لشهر <b>${MONTHS[mIdx]} ${ar(yr)}</b> (مرتبط تلقائياً بساعات البرنامج الشهري والتحويل التلقائي للحدود السنوية).</span><button class="ib sm pri" onclick="printMonthlyLeaves()">${ic('print')} طباعة التقرير الشهري</button></div>
+    content=`<div class="hint" style="padding:6px 14px">التقرير الشهري لشهر <b>${MONTHS[mIdx]} ${ar(yr)}</b> (مرتبط تلقائياً بساعات البرنامج الشهري والتحويل التلقائي للحدود السنوية).</div>
       <div class="xs sum"><table style="min-width:860px"><thead><tr><th class="f">العنصر</th><th>ساعات البرنامج</th>${LV.map(v=>`<th>${v[1]}</th>`).join('')}<th>مجموع أيام الغياب/الإجازة</th></tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:20px">لا توجد بيانات.</td></tr>'}</tbody></table></div>`;
   }
-  return `<div class="blk"><div class="bh">${ic('cal')} نظام الإجازات · ${mo==='all'?'سنة '+ar(yr):MONTHS[mo]+' '+ar(yr)}</div>
+  const y0=Math.min(now.getFullYear()-3,yr),y1=Math.max(now.getFullYear()+2,yr),ys=[];for(let y=y0;y<=y1;y++)ys.push(y);
+  const titlePick=`<div class="lv-title-pick">${ic('cal')} نظام الإجازات · <select class="bh-sel" aria-label="اختيار الشهر" onchange="U.lm=this.value==='all'?'all':+this.value;render()"><option value="all" ${mo==='all'?'selected':''}>كل السنة</option>${MONTHS.map((m,i)=>`<option value="${i}" ${mo===i?'selected':''}>${m}</option>`).join('')}</select><select class="bh-sel" aria-label="اختيار السنة" onchange="U.ly=+this.value;render()">${ys.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${ar(y)}</option>`).join('')}</select></div>`;
+  const bhActs=`<div class="lv-bh-acts">
+    ${!empView&&can('lv','add')?`<button class="ib sm" onclick="holidayForm()">${ic('cal')} إضافة عطلة رسمية</button>`:''}
+    ${!empView&&can('lv','edit')?`<button class="ib sm" onclick="leaveCfgForm()" title="تحديد الحد الأقصى السنوي">${ic('sliders')} الحدود</button>`:''}
+    <button class="ib sm" onclick="printLeaveRecords()" title="طباعة سجل الإجازات والغيابات">${ic('print')} طباعة السجل</button>
+    <button class="ib sm" onclick="printMonthlyLeaves()" title="طباعة التقرير الشهري">${ic('print')} طباعة التقرير الشهري</button>
+    ${empView?`<button class="ib sm pri" onclick="reqForm()">${ic('req')} تقديم طلب إجازة</button>`:(can('lv','add')?`<button class="ib sm pri" onclick="leaveForm()">${ic('plus')} تسجيل إجازة</button>`:'')}
+  </div>`;
+  return `<div class="blk"><div class="bh lv-bh">${titlePick}${bhActs}</div>
     <div class="ptabs">${T.map(t=>`<button class="tab ${U.ltab===t[0]?'on':''}" onclick="U.ltab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>${kpis}${alBanner}${content}</div>`;
 }
 
@@ -3625,7 +3664,7 @@ function render(){
   const bN=document.getElementById('bN');
   if(bN){const ac=curUser()?((isEmpOnly()?0:allLeaveAlerts(now.getFullYear()).length)+unreadNotifCount()):0;let b=bN.querySelector('.nbdg');if(ac){if(!b){b=document.createElement('em');b.className='nbdg';bN.appendChild(b)}b.textContent=ar(ac)}else if(b)b.remove()}
   document.querySelector('.row').classList.toggle('hm',v==='home');
-  tb.classList.toggle('off',v==='records'||v==='myprofile'||v==='home'||v==='settings');tb.classList.toggle('ph',v==='programs'||v==='leaves'||v==='requests');
+  tb.classList.toggle('off',v==='records'||v==='myprofile'||v==='home'||v==='settings'||v==='leaves');tb.classList.toggle('ph',v==='programs'||v==='requests');
   renderSide();
   const inPv=v==='programs'&&!!U.pv;
   document.getElementById('mh').classList.toggle('off',v==='home'||v==='myprofile'||inPv);
